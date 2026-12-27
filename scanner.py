@@ -34,7 +34,8 @@ AMAZON_DEAL_SIGNALS = [
 ]
 
 BLOCKED_KEYWORDS = [
-    "booties", "bootie", "doordash", "uber eats", "instacart", "grubhub", "amex",
+    "cordless", "custom photo", "personalized", "monogram", "muk luks",
+    "booties", "bootie", "boot", "doordash", "uber eats", "instacart", "grubhub", "amex",
     "american express", "chase offer", "statement credit", "spend $", "off $", "cash back", "cashback",
     "refurbished", "renewed", "used", "pre-owned", "without tags", "open box", "scratch and dent",
     "blemished", "factory reconditioned", "reconditioned",
@@ -77,6 +78,7 @@ BLOCKED_KEYWORDS = [
 ]
 
 BLOCKED_BRANDS = [
+    "blink", "ring ", "eero", "echo ", "fire tv", "kindle", "worx",
     "sedona", "sedona kitchen", "tools of the trade", "cellar", "the cellar", "martha stewart",
     "hotel collection", "charter club", "style & co", "inc international", "alfani", "club room",
     "karen scott", "jennifer moore", "created for macy", "belgian", "culinary science",
@@ -304,6 +306,13 @@ def extract_pack_count(text_low):
     return int(m.group(1)) if m else 1
 
 
+def extract_model_tokens(text_low):
+    """პოულობს კონკრეტულ მოდელის კოდებს (მაგ: wx252l, dw2166), რომ სხვა მოდელზე არ შეცდეს."""
+    ignore_units = {"10oz", "12oz", "16oz", "20oz", "22oz", "24oz", "32oz", "2pack", "3pack", "4pack", "6pack", "12pack"}
+    tokens = re.findall(r'\b([a-z]{1,4}[0-9]{2,5}[a-z0-9]{0,3})\b', text_low or "")
+    return [t for t in tokens if len(t) >= 5 and t not in ignore_units]
+
+
 def query_keepa_live(search_term, deal_title_low, buy_price, keepa_stats):
     if not KEEPA_KEY or not search_term:
         return None, None
@@ -322,6 +331,7 @@ def query_keepa_live(search_term, deal_title_low, buy_price, keepa_stats):
             time.sleep(3.5)
 
         deal_pack = extract_pack_count(deal_title_low)
+        deal_models = extract_model_tokens(deal_title_low)
         products = data.get("products") or []
         best_watch = None
 
@@ -331,6 +341,12 @@ def query_keepa_live(search_term, deal_title_low, buy_price, keepa_stats):
             amz_title_low = amz_title.lower()
             if not asin or not amz_title:
                 continue
+
+            # თუ მაღაზიის სათაურში მოდელის კოდი წერია (მაგ. WX252L), Amazon-ის სათაურში ან მოდელშიც იგივე უნდა ეწეროს!
+            p_model_low = (p.get("model") or "").lower()
+            if deal_models:
+                if not any((m in amz_title_low or m in p_model_low) for m in deal_models):
+                    continue
 
             amz_pack = p.get("packageQuantity") or extract_pack_count(amz_title_low)
             try:
@@ -671,7 +687,7 @@ def send_telegram_report(green_deals, watch_deals, stats, keepa_stats):
         mode_label = "🟡 Pre-Launch Fallback"
 
     lines = [
-        "🌅 <b>AMZ Command Center v6 — Keepa LIVE</b>",
+        "🌅 <b>AMZ Command Center v6.1 — Keepa LIVE</b>",
         f"რეჟიმი: {html_escape(mode_label)}",
         f"📊 RSS სკანირდა: <code>{stats['scanned']}</code> | Keepa-ში გადამოწმდა: <code>{keepa_stats['queries']}</code> პროდუქტი",
         f"🛡️ <b>Keepa ფილტრი:</b> მწვანე: <code>{len(green_deals)}</code> | სათვალთვალო: <code>{len(watch_deals)}</code> | დაბალი მარჟა: <code>{keepa_stats['rejected_price']}</code> | Amz ზის: <code>{keepa_stats['rejected_amz_seller']}</code> | ნელი: <code>{keepa_stats['rejected_slow']}</code>",
@@ -681,7 +697,7 @@ def send_telegram_report(green_deals, watch_deals, stats, keepa_stats):
     if not green_deals:
         lines.append(
             "✅ <b>მკაცრი 5/5 მწვანე სია ცარიელია</b> — ამ საათში არცერთმა აქციამ არ გადალახა ხუთივე ზღვარი ერთდროულად "
-            "($4.00+ სუფთა მოგება ყველა ხარჯის შემდეგ, 18%+ ROI, 25+ გაყიდვა/თვე, No Amazon).\n"
+            "($4.00+ სუფთა მოგება ყველა ხარჯის შემდეგ, 18%+ ROI, 25+ გაყიდვა/თვე, ზუსტი მოდელის კოდი, No Amazon).\n"
         )
         if watch_deals:
             top_w = watch_deals[0]
@@ -711,7 +727,7 @@ def send_telegram_report(green_deals, watch_deals, stats, keepa_stats):
                 f"🔗 <a href=\"{safe_link}\">{safe_store}</a>  |  🔎 <a href=\"{safe_amz}\">Amazon</a>  |  📉 <a href=\"{safe_keepa}\">Keepa</a>\n"
             )
 
-    lines.append("📂 <i>განახლებული deals.json და daily_deals.csv ატვირთულია შენს Command Center აპლიკაციაში!</i>")
+    lines.append("📂 <i>განახლებული deals.json და daily_deals.csv მზადაა შენს Command Center აპლიკაციაში!</i>")
     text = "\n".join(lines)
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
