@@ -2,9 +2,9 @@ name: Daily AMZ Morning Scanner
 
 on:
   schedule:
-    - cron: '0 13 * * *'
-    - cron: '0 18 * * *'
-    - cron: '0 23 * * *'
+    - cron: '0 13 * * *' # Runs at 13:00
+    - cron: '0 18 * * *' # Runs at 18:00
+    - cron: '0 23 * * *' # Runs at 23:00
   workflow_dispatch:
 
 permissions:
@@ -36,11 +36,10 @@ jobs:
         run: |
           git config user.name "amz-scanner-bot"
           git config user.email "actions@github.com"
-          git pull --rebase origin main || true
           git add -f deals.json daily_deals.csv seen_deals.json || true
           [ -f scan_history.json ] && git add -f scan_history.json || true
           git diff --staged --quiet || git commit -m "Auto-update live Keepa deals feed"
-          git push origin main
+          git pull --rebase origin main && git push origin main
 
       - name: Upload Deals Bundle
         uses: actions/upload-artifact@v4
