@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>AMZ Morning Bot Phase 2 — Command Center</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.45; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .stack-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+    .stack-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    select, input { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 0.85rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .tab { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .tab.active { background: var(--blue-bg); border-color: var(--blue); color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .card-top { display: flex; gap: 12px; }
+    .card-img { width: 68px; height: 68px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; flex-shrink: 0; }
+    .card-title { font-size: 0.92rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .b-green { background: var(--green-bg); color: var(--green); }
+    .b-yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .b-red { background: var(--red-bg); color: var(--red); }
+    .b-blue { background: var(--blue-bg); color: var(--blue); }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--surface-2); border-radius: 8px; padding: 8px; font-size: 0.82rem; }
+    .m-lbl { color: var(--muted); font-size: 0.72rem; }
+    .m-val { font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .btn:hover { border-color: var(--blue); }
+    .btn-primary { background: var(--blue-bg); border-color: var(--blue); }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 760px; width: 100%; padding: 16px; }
+    .empty { background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; padding: 28px; text-align: center; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AMZ Morning Bot — Command Center</h1>
+      <div class="meta" id="metaLine">იტვირთება...</div>
+    </div>
+    <button class="btn btn-primary" onclick="loadData()">განახლება</button>
+  </header>
+
+  <div class="stack-bar">
+    <div class="stack-item">
+      <span>გადაზიდვა:</span>
+      <select id="shipMode" onchange="recalcAll()">
+        <option value="air">ავია ($9/კგ)</option>
+        <option value="sea">ზღვა ($3.5/კგ)</option>
+      </select>
+    </div>
+    <div class="stack-item">
+      <span>ფულფილმენტი:</span>
+      <select id="fulfillMode" onchange="recalcAll()">
+        <option value="fba">FBA</option>
+        <option value="fbm">FBM</option>
+      </select>
+    </div>
+    <div class="stack-item">
+      <span>ქეშბექი (%):</span>
+      <input id="cbPct" type="number" value="2" min="0" max="30" step="0.5" style="width:68px" onchange="recalcAll()" />
+    </div>
+    <div class="stack-item" id="statsLine" style="margin-left:auto;color:var(--muted)"></div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabLiveBtn" class="tab active" onclick="switchTab('live', this)">📡 ლაივ დილები (<span id="cntLive">0</span>)</button>
+    <button id="tabRevBtn" class="tab" onclick="switchTab('reverse', this)">🎯 Reverse &amp; დეფიციტები (<span id="cntRev">0</span>)</button>
+    <button id="tabCalcBtn" class="tab" onclick="switchTab('calc', this)">🧮 კალკულატორი</button>
+    <button id="tabCartBtn" class="tab" onclick="switchTab('cart', this)">🛒 კალათა (<span id="cntCart">0</span>)</button>
+  </div>
+
+  <section id="tab-live"><div id="liveGrid" class="grid"></div></section>
+  <section id="tab-reverse" class="hidden"><div id="revGrid" class="grid"></div></section>
+
+  <section id="tab-calc" class="hidden">
+    <div class="panel">
+      <h2 style="font-size:1.05rem;margin-bottom:10px">სწრაფი მოგების კალკულატორი</h2>
+      <div class="row">
+        <div><div class="m-lbl">სახელი</div><input id="cTitle" style="width:220px" placeholder="პროდუქტი" /></div>
+        <div><div class="m-lbl">შესყიდვა ($)</div><input id="cBuy" type="number" step="0.01" value="10" style="width:100px" oninput="runCalc()" /></div>
+        <div><div class="m-lbl">Amazon ფასი ($)</div><input id="cSell" type="number" step="0.01" value="30" style="width:100px" oninput="runCalc()" /></div>
+        <div><div class="m-lbl">FBA/Ref საკომისიო ($)</div><input id="cFee" type="number" step="0.01" value="9.5" style="width:120px" oninput="runCalc()" /></div>
+        <div><div class="m-lbl">წონა (კგ)</div><input id="cKg" type="number" step="0.1" value="0.5" style="width:90px" oninput="runCalc()" /></div>
+      </div>
+      <div id="cOut" style="margin-top:14px;font-size:0.95rem"></div>
+    </div>
+  </section>
+
+  <section id="tab-cart" class="hidden"><div id="cartList" class="grid"></div></section>
+</div>
+
+<div class="modal-bg" id="keepaModal" onclick="if(event.target===this)closeKeepa()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong id="keepaTitle">Keepa გრაფიკი</strong>
+      <button class="btn" onclick="closeKeepa()">დახურვა</button>
+    </div>
+    <img id="keepaImg" src="" alt="Keepa" style="width:100%;border-radius:8px;background:#fff" />
+  </div>
+</div>
+
+<script>
+let DATA = {};
+let LIVE_ITEMS = [];
+let REV_ITEMS = [];
+let CART = [];
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function num(v, d = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+}
+
+function getShipRate() {
+  return document.getElementById('shipMode').value === 'sea' ? 3.5 : 9.0;
+}
+
+function getCbRate() {
+  return num(document.getElementById('cbPct').value, 0) / 100;
+}
+
+function switchTab(name, btn) {
+  ['live', 'reverse', 'calc', 'cart'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.classList.toggle('hidden', t !== name);
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function openKeepaByAsin(asin) {
+  const a = String(asin || '').trim();
+  if (!a) return;
+  document.getElementById('keepaTitle').textContent = 'Keepa — ' + a;
+  document.getElementById('keepaImg').src = 'https://graph.keepa.com/pricehistory.png?asin=' + encodeURIComponent(a) + '&domain=com&salesrank=1&amazon=1&new=1&range=90';
+  document.getElementById('keepaModal').style.display = 'flex';
+}
+
+function closeKeepa() {
+  document.getElementById('keepaModal').style.display = 'none';
+}
+
+function loadCart() {
+  try {
+    const raw = localStorage.getItem('amz_cart_v2');
+    CART = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(CART)) CART = [];
+  } catch (e) {
+    CART = [];
+  }
+  document.getElementById('cntCart').textContent = CART.length;
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem('amz_cart_v2', JSON.stringify(CART));
+  } catch (e) {}
+  document.getElementById('cntCart').textContent = CART.length;
+}
+
+function addLiveToCart(idx) {
+  const d = LIVE_ITEMS[idx];
+  if (!d) return;
+  CART.push({
+    asin: d.asin || '',
+    title: d.amz_title || d.title || 'Deal',
+    buy: num(d.buy_price, 0),
+    sell: num(d.amz_price || d.sell_price, 0),
+    url: d.url || d.deal_url || ''
+  });
+  saveCart();
+  renderCart();
+}
+
+function addRevToCart(idx) {
+  const d = REV_ITEMS[idx];
+  if (!d) return;
+  CART.push({
+    asin: d.asin || '',
+    title: d.title || d.brand || 'Lead',
+    buy: num(d.max_buy_unit, 0),
+    sell: num(d.sell_price, 0),
+    url: d.amz_url || (d.asin ? 'https://www.amazon.com/dp/' + d.asin : '')
+  });
+  saveCart();
+  renderCart();
+}
+
+function removeCart(idx) {
+  CART.splice(idx, 1);
+  saveCart();
+  renderCart();
+}
+
+function calcLive(idx) {
+  const d = LIVE_ITEMS[idx];
+  if (!d) return;
+  document.getElementById('cTitle').value = d.amz_title || d.title || '';
+  document.getElementById('cBuy').value = num(d.buy_price, 0);
+  document.getElementById('cSell').value = num(d.amz_price || d.sell_price, 0);
+  document.getElementById('cFee').value = num(d.fba_fee, 0);
+  document.getElementById('cKg').value = num(d.weight_kg, 0.5);
+  runCalc();
+  switchTab('calc', document.getElementById('tabCalcBtn'));
+}
+
+function calcRev(idx) {
+  const d = REV_ITEMS[idx];
+  if (!d) return;
+  document.getElementById('cTitle').value = d.title || d.brand || '';
+  document.getElementById('cBuy').value = num(d.max_buy_unit, 0);
+  document.getElementById('cSell').value = num(d.sell_price, 0);
+  document.getElementById('cFee').value = num(d.fba_fee, 0);
+  document.getElementById('cKg').value = num(d.weight_kg, 0.5);
+  runCalc();
+  switchTab('calc', document.getElementById('tabCalcBtn'));
+}
+
+function runCalc() {
+  const buy = num(document.getElementById('cBuy').value, 0);
+  const sell = num(document.getElementById('cSell').value, 0);
+  const fee = num(document.getElementById('cFee').value, 0);
+  const kg = num(document.getElementById('cKg').value, 0);
+  const ship = kg * getShipRate();
+  const cb = buy * getCbRate();
+  const netBuy = Math.max(0.01, buy - cb);
+  const profit = sell - fee - ship - netBuy;
+  const roi = (profit / netBuy) * 100;
+  document.getElementById('cOut').innerHTML =
+    'გადაზიდვა: <strong>$' + ship.toFixed(2) + '</strong> | ქეშბექი: <strong>$' + cb.toFixed(2) +
+    '</strong> | წმინდა მოგება: <strong style="color:' + (profit >= 0 ? 'var(--green)' : 'var(--red)') + '">$' + profit.toFixed(2) +
+    '</strong> | ROI: <strong>' + roi.toFixed(1) + '%</strong>';
+}
+
+function renderStats() {
+  try {
+    const st = (DATA && typeof DATA.stats === 'object' && DATA.stats !== null) ? DATA.stats : {};
+    const scanned = num(st.scanned, 0);
+    let blockedTotal = 0;
+    if (typeof st.blocked === 'object' && st.blocked !== null) {
+      blockedTotal = Object.values(st.blocked).reduce((acc, v) => acc + num(v, 0), 0);
+    } else {
+      blockedTotal = num(st.blocked, 0);
+    }
+    const updated = DATA.updated_at || DATA.timestamp || 'უცნობი';
+    document.getElementById('metaLine').textContent = 'განახლდა: ' + updated + ' | დასკანერდა: ' + scanned + ' | გაიფილტრა: ' + blockedTotal;
+    document.getElementById('statsLine').textContent = 'Live: ' + LIVE_ITEMS.length + ' | Reverse: ' + REV_ITEMS.length;
+  } catch (e) {
+    document.getElementById('metaLine').textContent = 'სტატისტიკის წაკითხვის შეცდომა';
+  }
+}
+
+function renderLive() {
+  const grid = document.getElementById('liveGrid');
+  try {
+    document.getElementById('cntLive').textContent = LIVE_ITEMS.length;
+    if (!LIVE_ITEMS.length) {
+      grid.innerHTML = '<div class="empty">ამ ეტაპზე ლაივ დილები არ მოიძებნა. შეამოწმეთ Reverse &amp; დეფიციტების ტაბი.</div>';
+      return;
+    }
+    const shipRate = getShipRate();
+    const cbRate = getCbRate();
+    grid.innerHTML = LIVE_ITEMS.map((d, idx) => {
+      const title = esc(d.amz_title || d.title || 'უსათაურო');
+      const asin = esc(d.asin || '');
+      const buy = num(d.buy_price, 0);
+      const sell = num(d.amz_price || d.sell_price, 0);
+      const fee = num(d.fba_fee, 0);
+      const kg = num(d.weight_kg, 0.5);
+      const profit = sell - fee - (kg * shipRate) - Math.max(0.01, buy - buy * cbRate);
+      const roi = buy > 0 ? (profit / buy) * 100 : 0;
+      const cls = profit >= 5 ? 'b-green' : (profit >= 2 ? 'b-yellow' : 'b-red');
+      const img = d.image ? '<img class="card-img" src="' + esc(d.image) + '" alt="">' : '';
+      const dealUrl = esc(d.url || d.deal_url || '#');
+      const amzUrl = asin ? 'https://www.amazon.com/dp/' + encodeURIComponent(d.asin) : '#';
+      return '<div class="card">' +
+        '<div class="card-top">' + img +
+        '<div><div class="card-title">' + title + '</div>' +
+        '<div class="badges" style="margin-top:6px">' +
+        '<span class="badge ' + cls + '">მოგება $' + profit.toFixed(2) + ' (' + roi.toFixed(0) + '%)</span>' +
+        (asin ? '<span class="badge b-blue">' + asin + '</span>' : '') +
+        '</div></div></div>' +
+        '<div class="metrics">' +
+        '<div><div class="m-lbl">ყიდვა</div><div class="m-val">$' + buy.toFixed(2) + '</div></div>' +
+        '<div><div class="m-lbl">Amazon</div><div class="m-val">$' + sell.toFixed(2) + '</div></div>' +
+        '<div><div class="m-lbl">BSR</div><div class="m-val">' + esc(d.bsr || '-') + '</div></div>' +
+        '</div>' +
+        '<div class="actions">' +
+        '<a class="btn" href="' + dealUrl + '" target="_blank" rel="noopener">დილი</a>' +
+        (asin ? '<a class="btn" href="' + amzUrl + '" target="_blank" rel="noopener">Amazon</a>' : '') +
+        (asin ? '<button class="btn" onclick="openKeepaByAsin(\'' + asin + '\')">Keepa</button>' : '') +
+        '<button class="btn" onclick="calcLive(' + idx + ')">კალკ</button>' +
+        '<button class="btn btn-primary" onclick="addLiveToCart(' + idx + ')">+ კალათა</button>' +
+        '</div></div>';
+    }).join('');
+  } catch (e) {
+    grid.innerHTML = '<div class="empty">ლაივ დილების ჩვენების შეცდომა</div>';
+  }
+}
+
+function renderReverse() {
+  const grid = document.getElementById('revGrid');
+  try {
+    document.getElementById('cntRev').textContent = REV_ITEMS.length;
+    if (!REV_ITEMS.length) {
+      grid.innerHTML = '<div class="empty">Reverse ლიდები ვერ მოიძებნა.</div>';
+      return;
+    }
+    grid.innerHTML = REV_ITEMS.map((d, idx) => {
+      const title = esc(d.title || d.brand || 'Lead');
+      const asin = esc(d.asin || '');
+      const sell = num(d.sell_price, 0);
+      const maxBuy = num(d.max_buy_unit, 0);
+      const fee = num(d.fba_fee, 0);
+      const qty = num(d.pack_qty, 1);
+      const img = d.image ? '<img class="card-img" src="' + esc(d.image) + '" alt="">' : '';
+      const amzUrl = asin ? 'https://www.amazon.com/dp/' + encodeURIComponent(d.asin) : '#';
+      const searchUrl = 'https://www.google.com/search?q=' + encodeURIComponent((d.brand || '') + ' ' + (d.title || ''));
+      return '<div class="card">' +
+        '<div class="card-top">' + img +
+        '<div><div class="card-title">' + title + '</div>' +
+        '<div class="badges" style="margin-top:6px">' +
+        '<span class="badge b-green">Max Buy $' + maxBuy.toFixed(2) + '</span>' +
+        '<span class="badge b-blue">Pack: ' + qty + '</span>' +
+        (asin ? '<span class="badge b-yellow">' + asin + '</span>' : '') +
+        '</div></div></div>' +
+        '<div class="metrics">' +
+        '<div><div class="m-lbl">Amazon</div><div class="m-val">$' + sell.toFixed(2) + '</div></div>' +
+        '<div><div class="m-lbl">FBA Fee</div><div class="m-val">$' + fee.toFixed(2) + '</div></div>' +
+        '<div><div class="m-lbl">BSR</div><div class="m-val">' + esc(d.bsr || '-') + '</div></div>' +
+        '</div>' +
+        '<div class="actions">' +
+        (asin ? '<a class="btn" href="' + amzUrl + '" target="_blank" rel="noopener">Amazon</a>' : '') +
+        '<a class="btn" href="' + searchUrl + '" target="_blank" rel="noopener">Google</a>' +
+        (asin ? '<button class="btn" onclick="openKeepaByAsin(\'' + asin + '\')">Keepa</button>' : '') +
+        '<button class="btn" onclick="calcRev(' + idx + ')">კალკ</button>' +
+        '<button class="btn btn-primary" onclick="addRevToCart(' + idx + ')">+ კალათა</button>' +
+        '</div></div>';
+    }).join('');
+  } catch (e) {
+    grid.innerHTML = '<div class="empty">Reverse ლიდების ჩვენების შეცდომა</div>';
+  }
+}
+
+function renderCart() {
+  const list = document.getElementById('cartList');
+  if (!CART.length) {
+    list.innerHTML = '<div class="empty">კალათა ცარიელია.</div>';
+    return;
+  }
+  list.innerHTML = CART.map((c, idx) =>
+    '<div class="card">' +
+    '<div class="card-title">' + esc(c.title) + '</div>' +
+    '<div class="metrics">' +
+    '<div><div class="m-lbl">ყიდვა</div><div class="m-val">$' + num(c.buy, 0).toFixed(2) + '</div></div>' +
+    '<div><div class="m-lbl">Amazon</div><div class="m-val">$' + num(c.sell, 0).toFixed(2) + '</div></div>' +
+    '<div><div class="m-lbl">ASIN</div><div class="m-val">' + esc(c.asin || '-') + '</div></div>' +
+    '</div>' +
+    '<div class="actions">' +
+    (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener">ბმული</a>' : '') +
+    '<button class="btn" onclick="removeCart(' + idx + ')">წაშლა</button>' +
+    '</div></div>'
+  ).join('');
+}
+
+function recalcAll() {
+  renderLive();
+  renderReverse();
+  runCalc();
+}
+
+async function loadData() {
+  try {
+    const res = await fetch('./deals.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+    const greens = Array.isArray(DATA.green_deals) ? DATA.green_deals : [];
+    const watches = Array.isArray(DATA.watch_deals) ? DATA.watch_deals : [];
+    LIVE_ITEMS = [...greens, ...watches];
+    REV_ITEMS = Array.isArray(DATA.reverse_leads) ? DATA.reverse_leads : [];
+    renderStats();
+    renderLive();
+    renderReverse();
+    if (LIVE_ITEMS.length === 0 && REV_ITEMS.length > 0) {
+      switchTab('reverse', document.getElementById('tabRevBtn'));
+    }
+  } catch (e) {
+    document.getElementById('metaLine').textContent = 'deals.json ჩატვირთვის შეცდომა: ' + e.message;
+  }
+}
+
+loadCart();
+runCalc();
+loadData();
+</script>
+</body>
+</html>
