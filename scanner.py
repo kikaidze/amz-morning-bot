@@ -153,6 +153,12 @@ def html_escape(s):
     return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
+def decompress_if_gzip(raw_bytes):
+    if raw_bytes and len(raw_bytes) >= 2 and raw_bytes[0] == 0x1F and raw_bytes[1] == 0x8B:
+        return gzip.decompress(raw_bytes)
+    return raw_bytes
+
+
 def load_seen_history():
     if os.path.exists(HISTORY_FILE):
         try:
@@ -305,9 +311,7 @@ def query_keepa_live(search_term, deal_title_low, buy_price, keepa_stats):
         url = f"https://api.keepa.com/search?key={KEEPA_KEY}&domain=1&type=product&term={q}&stats=90"
         req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
         with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read()
-            if resp.info().get("Content-Encoding") == "gzip":
-                raw = gzip.decompress(raw)
+            raw = decompress_if_gzip(resp.read())
         data = json.loads(raw.decode("utf-8"))
         tokens_left = data.get("tokensLeft", 0)
         keepa_stats["queries"] += 1
@@ -406,8 +410,10 @@ def verify_keepa_connection():
         return False, 0
     try:
         url = f"https://api.keepa.com/token?key={KEEPA_KEY}"
-        with urllib.request.urlopen(url, timeout=10) as resp:
-            info = json.loads(resp.read().decode("utf-8"))
+        req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = decompress_if_gzip(resp.read())
+        info = json.loads(raw.decode("utf-8"))
         return True, info.get("tokensLeft", 0)
     except Exception as e:
         print(f"Keepa token check error: {e}")
