@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-27T13:39:55Z",
-  "generated_at": "2026-12-27T13:39:55Z",
+  "updated_at": "2026-12-27T18:20:44Z",
+  "generated_at": "2026-12-27T18:20:44Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,25 +14,25 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1048
+    "tokens_left": 1089
   },
   "stats": {
     "scanned": 60,
-    "candidates": 16,
-    "rss_checked": 10,
-    "keepa_checked": 10,
+    "candidates": 7,
+    "rss_checked": 7,
+    "keepa_checked": 7,
     "reverse_brands_checked": 7,
     "green_count": 0,
     "watch_count": 0,
     "reverse_count": 4,
-    "tokens_left": 1048,
+    "tokens_left": 1089,
     "blocked": {
-      "excluded": 2,
-      "no_price": 4,
-      "bad_price": 13,
+      "excluded": 3,
+      "no_price": 2,
+      "bad_price": 11,
       "no_keepa_match": 0,
-      "ip": 5,
-      "hazmat": 1,
+      "ip": 3,
+      "hazmat": 0,
       "oversize": 4,
       "low_profit": 0
     }
@@ -49,7 +49,7 @@
       "max_buy_unit": 53.62,
       "weight_kg": 0.94,
       "bsr": 529,
-      "drops30": 52,
+      "drops30": 51,
       "offers": 8,
       "pack_qty": 1,
       "image": ""
@@ -76,7 +76,7 @@
       "fba_fee": 4.36,
       "max_buy_unit": 14.73,
       "weight_kg": 0.18,
-      "bsr": 142,
+      "bsr": 143,
       "drops30": 26,
       "offers": 3,
       "pack_qty": 1,
@@ -90,7 +90,7 @@
       "fba_fee": 4.64,
       "max_buy_unit": 19.24,
       "weight_kg": 0.26,
-      "bsr": 58969,
+      "bsr": 59036,
       "drops30": 17,
       "offers": 7,
       "pack_qty": 3,
