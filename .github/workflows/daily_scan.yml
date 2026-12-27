@@ -2,7 +2,9 @@ name: Daily AMZ Morning Scanner
 
 on:
   schedule:
+    # დილის 08:00 PST (16:00 UTC) და შუადღის 14:30 PST (22:30 UTC)
     - cron: '0 16 * * *'
+    - cron: '30 22 * * *'
   workflow_dispatch:
 
 env:
@@ -20,7 +22,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run Morning Scanner
+      - name: Restore seen deals memory
+        uses: actions/cache@v4
+        with:
+          path: seen_deals.json
+          key: seen-deals-history-${{ github.run_number }}
+          restore-keys: |
+            seen-deals-history-
+
+      - name: Run Morning Scanner v4 Ultra
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
