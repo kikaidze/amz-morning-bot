@@ -14,6 +14,7 @@ import html
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 KEEPA_KEY = os.environ.get("KEEPA_API_KEY", "").strip()
+KEEPA_KEY = (KEEPA_KEY or os.environ.get("KEEPA_KEY", "")).strip()
 KEEPA_API = "https://api.keepa.com"
 
 PREP_COST = 1.65
@@ -465,7 +466,7 @@ OA_BRANDS = [
 def fetch_url(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json,text/html,*/*"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+        raw = resp.read(); raw = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw; return raw.decode("utf-8", errors="ignore") # return resp.read().decode("utf-8", errors="ignore")
 
 def get_keepa_tokens():
     if not KEEPA_KEY:
@@ -473,8 +474,8 @@ def get_keepa_tokens():
     try:
         data = json.loads(fetch_url(f"{_KEEPA_API}/token?key={KEEPA_KEY}", timeout=10))
         return int(data.get("tokensLeft", 0))
-    except Exception:
-        return 0
+    except: # Exception: as e
+        print("get_keepa_tokens error:", __import__("sys").exc_info()[1]); return 0 # print("get_keepa_tokens error:", e); return 0
 
 def parse_keepa_product(p):
     asin = p.get("asin", "")
