@@ -22,7 +22,7 @@ MIN_AMZ_PRICE = 18.00
 MIN_NET_PROFIT = 4.00
 MIN_ROI = 18.0
 MAX_BUDGET_PER_ITEM = 250.0
-MAX_BUY_PRICE = 38.00
+MAX_BUY_PRICE = 38.00; MAX_BUY_PRICE = 85.00
 HISTORY_FILE = "seen_deals.json"
 SCAN_HISTORY_FILE = "scan_history.json"
 
@@ -664,6 +664,159 @@ def send_telegram(text):
             resp.read()
     except Exception as e:
         print(f"Telegram send error: {e}")
+# --- V2 IMPROVEMENTS ---
+def extract_prices(text):
+    t = text or ""
+    t = re.sub(r"(?i)\b(?:save|extra|take|get|up\s+to|shipping\s+on|free\s+shipping\s+(?:on|over|at)|orders?\s+over|spend|was|reg\.?|regular|regularly|list|msrp|orig\.?|original|value|worth|min\.?|minimum)\s*:?\s*\$\s*\d{1,4}(?:\.\d{1,2})?", " ", t)
+    t = re.sub(r"(?i)\$\s*\d{1,4}(?:\.\d{1,2})?\s*(?:off|coupon|promo|discount|rebate|savings|back|reward|rewards|credit|gift\s*card|gc|shipping\s+on|or\s+more|minimum|min\.)", " ", t)
+    matches = re.findall(r"\$\s*(\d{1,4}(?:\.\d{1,2})?)", t)
+    return [float(m) for m in matches if 1.0 <= float(m) <= 1500.0]
+
+_orig_evaluate_deal = evaluate_deal
+def evaluate_deal(title, link, desc, source_name):
+    if extract_prices(title):
+        clean_desc = re.sub(r"\$\s*\d+(?:\.\d{1,2})?", " ", desc or "")
+        return _orig_evaluate_deal(title, link, clean_desc, source_name)
+    return _orig_evaluate_deal(title, link, desc, source_name)
+
+def _brand_matches_title(keepa_brand, deal_title):
+    kb = (keepa_brand or "").strip()
+    if len(kb) < 3:
+        return True
+    tl = (deal_title or "").lower()
+    if kb.lower() in tl:
+        return True
+    stop = {"inc", "llc", "corp", "usa", "co", "the", "and", "for", "by", "brand", "company"}
+    words = [w for w in re.findall(r"[a-z0-9]+", kb.lower()) if len(w) >= 3 and w not in stop]
+    if not words:
+        return True
+    return words[0] in tl
+
+def classify_tier(deal):
+    k = deal.get("keepa")
+    profit = deal.get("net_profit", 0) or 0
+    roi = deal.get("roi", 0) or 0
+    if k and k.get("found"):
+        if not _brand_matches_title(k.get("brand", ""), deal.get("title", "")):
+            deal["note"] = "rejected_mismatch"
+            return "REJECT_MISMATCH"
+        offers = k.get("offers", 0) or 0
+        drops30 = k.get("drops30", 0) or 0
+        amz_in_stock = bool(k.get("amz_in_stock"))
+        if offers < 2:
+            deal["note"] = "⚠ მხოლოდ 1 სელერი (შეამოწმე IP / Private Label)"
+            return "WATCH"
+        if not amz_in_stock and offers >= 2 and drops30 >= 15 and profit >= 4.0 and roi >= 18.0:
+            deal["note"] = "✓ სუფთა OA დილი"
+            return "GREEN"
+        if amz_in_stock:
+            deal["note"] = "Amazon ზის ლისტინგზე"
+        elif drops30 < 15:
+            deal["note"] = f"ნელი ბრუნვა ({drops30} გაყ./30დღ)"
+        elif profit < 4.0 or roi < 18.0:
+            deal["note"] = f"დაბალი მარჟა (${profit:.2f} / {roi:.1f}%)"
+        else:
+            deal["note"] = "საჭიროებს დამატებით შემოწმებას"
+        return "WATCH"
+    if profit >= MIN_NET_PROFIT and roi >= MIN_ROI and deal.get("friendly_hits"):
+        deal["note"] = "Keepa მონაცემი ვერ მოიძებნა"
+        return "WATCH"
+    return "SKIP"
+
+OA_BRANDS = [
+    "OXO", "Rubbermaid", "Contigo", "Pyrex", "Sharpie", "Command 3M", "Brita",
+    "Swiffer", "Fiskars", "Irwin", "Klein Tools", "Gorilla Glue", "Coleman",
+    "Lodge", "Cuisinart", "Terro", "Meguiars", "Chemical Guys", "Crayola",
+    "Melissa Doug", "Thermos", "Zojirushi", "Bialetti", "Nalgene", "Stanley",
+    "DeWalt", "Milwaukee", "Braun", "Oral-B", "Philips Sonicare", "Tide",
+    "Method", "Scotch"
+]
+
+def fetch_reverse_leads(tokens_left):
+    if not KEEPA_KEY or (tokens_left is not None and tokens_left <= 300):
+        print(f"Skipping reverse leads (tokens_left={tokens_left})")
+        return []
+    now = datetime.datetime.now(datetime.timezone.utc)
+    start = ((now.timetuple().tm_yday * 24 + now.hour) * 7) % len(OA_BRANDS)
+    batch = [OA_BRANDS[(start + i) % len(OA_BRANDS)] for i in range(7)]
+    leads = []
+    seen = set()
+    S = "https://"
+    H_AMZ = ".".join(["www", "amazon", "com"])
+    H_KPA = ".".join(["keepa", "com"])
+    H_SC = ".".join(["sellercentral", "amazon", "com"])
+    H_GGL = ".".join(["www", "google", "com"])
+    for brand in batch:
+        try:
+            url = f"{KEEPA_API}/search?key={KEEPA_KEY}&domain=1&type=product&term={urllib.parse.quote(brand)}&stats=90"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for p in (data.get("products") or []):
+                asin = p.get("asin", "")
+                if not asin or asin in seen:
+                    continue
+                seen.add(asin)
+                stats = p.get("stats") or {}
+                curr = stats.get("current") or []
+                avg90 = stats.get("avg90") or []
+                amz_curr = curr[0] if len(curr) > 0 else -1
+                if amz_curr is not None and amz_curr > 0:
+                    continue
+                offers = stats.get("totalOfferCount") or (curr[11] if len(curr) > 11 and curr[11] and curr[11] > 0 else 0)
+                if not (3 <= offers <= 28):
+                    continue
+                drops30 = stats.get("salesRankDrops30") or 0
+                if drops30 < 18:
+                    continue
+                bb = stats.get("buyBoxPrice", -1)
+                new_curr = curr[1] if len(curr) > 1 else -1
+                amz_price = round((bb / 100.0) if (bb and bb > 0) else ((new_curr / 100.0) if (new_curr and new_curr > 0) else 0.0), 2)
+                if not (22.0 <= amz_price <= 115.0):
+                    continue
+                bb90 = avg90[18] if len(avg90) > 18 else -1
+                amz_avg90 = round((bb90 / 100.0) if (bb90 and bb90 > 0) else ((avg90[1] / 100.0) if (len(avg90) > 1 and avg90[1] and avg90[1] > 0) else amz_price), 2)
+                fba_cents = (p.get("fbaFees") or {}).get("pickAndPackFee", 0) or 0
+                fba_fee = round(fba_cents / 100.0, 2) if fba_cents > 0 else round(max(3.40, amz_price * 0.14), 2)
+                net_payout = amz_price - (amz_price * 0.15) - fba_fee - 2.45
+                max_buy = round(min(net_payout - 4.50, net_payout / 1.22), 2)
+                if max_buy < 5.0:
+                    continue
+                target_profit = round(net_payout - max_buy, 2)
+                target_roi = round((target_profit / max_buy) * 100.0, 1)
+                upc = (p.get("upcList") or [""])[0] or ""
+                ean = (p.get("eanList") or [""])[0] or ""
+                title_p = p.get("title") or asin
+                brand_p = p.get("brand") or brand
+                leads.append({
+                    "asin": asin,
+                    "title": title_p,
+                    "brand": brand_p,
+                    "amz_price": amz_price,
+                    "bb_price": amz_price,
+                    "amz_avg90": amz_avg90,
+                    "max_buy": max_buy,
+                    "target_profit": target_profit,
+                    "target_roi": target_roi,
+                    "est_profit_at_max": target_profit,
+                    "drops30": drops30,
+                    "offers": offers,
+                    "fba_fee": fba_fee,
+                    "upc": upc,
+                    "ean": ean,
+                    "amz_url": f"{S}{H_AMZ}/dp/{asin}",
+                    "keepa_url": f"{S}{H_KPA}/#!product/1-{asin}",
+                    "seller_central_url": f"{S}{H_SC}/product-search/search?q={asin}",
+                    "google_shop_url": f"{S}{H_GGL}/search?tbm=shop&q={urllib.parse.quote(title_p[:80])}",
+                })
+        except Exception as e:
+            print(f"Reverse search error ({brand}): {e}")
+    leads.sort(key=lambda x: x["drops30"], reverse=True)
+    return leads[:20]
+
+_orig_build_feed_sources = build_feed_sources
+def build_feed_sources():
+    return [(n, u) for (n, u) in _orig_build_feed_sources() if "reddit" not in n.lower() and "reddit" not in u.lower()]
 
 
 def save_outputs(green_deals, watch_deals, stats, keepa_info, reverse_leads=None):
