@@ -32,6 +32,7 @@ AMAZON_DEAL_SIGNALS = [
 
 # 2. კატეგორიის, გაბარიტების, სითხე/მინის, სეზონური, Hazmat/ბატარეის და მეორადი საქონლის ბლოკი
 BLOCKED_KEYWORDS = [
+    "booties", "bootie", "doordash", "uber eats", "instacart", "grubhub", "amex", "american express", "chase offer", "statement credit", "spend $", "off $", "cash back", "cashback",
     "refurbished", "renewed", "used", "pre-owned", "without tags", "open box", "scratch and dent",
     "blemished", "factory reconditioned", "reconditioned",
     "sunglasses", "t-shirt", "shirt", "sneakers", "jeans", "hoodie", "shoes", "boots", "sandals",
