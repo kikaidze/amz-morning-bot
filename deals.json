@@ -1,23 +1,100 @@
 {
-  "updated_at": "2026-12-27 09:09 UTC",
+  "updated_at": "2026-12-27T09:27:59Z",
+  "generated_at": "2026-12-27T09:27:59Z",
+  "rules": {
+    "min_roi": 25,
+    "min_profit": 4.0,
+    "min_drops30": 15,
+    "min_offers": 3,
+    "max_offers": 26,
+    "reverse_min_sell": 20,
+    "reverse_max_sell": 115,
+    "reverse_min_buy": 3.5
+  },
+  "keepa": {
+    "domain": 1,
+    "stats_days": 90,
+    "tokens_left": 716
+  },
   "stats": {
-    "scanned": 202,
-    "candidates": 160,
-    "keepa_checked": 1,
+    "scanned": 60,
+    "candidates": 8,
+    "rss_checked": 8,
+    "keepa_checked": 8,
+    "reverse_brands_checked": 7,
     "green_count": 0,
     "watch_count": 0,
-    "reverse_count": 0,
+    "reverse_count": 4,
+    "tokens_left": 716,
     "blocked": {
-      "ip_risk": 31,
-      "no_price": 5,
-      "digital_or_excluded": 6,
-      "oversize_liquid": 0,
-      "no_keepa_match": 39,
-      "low_roi": 0
-    },
-    "tokens_left": null
+      "excluded": 1,
+      "no_price": 2,
+      "bad_price": 15,
+      "no_keepa_match": 0,
+      "ip": 1,
+      "hazmat": 2,
+      "oversize": 5,
+      "low_profit": 0
+    }
   },
   "green_deals": [],
   "watch_deals": [],
-  "reverse_leads": []
+  "reverse_leads": [
+    {
+      "asin": "B09GJVTRNZ",
+      "title": "JBL Flip 6 - Portable Waterproof Speaker - Black",
+      "brand": "JBL",
+      "sell_price": 84.95,
+      "fba_fee": 6.89,
+      "max_buy_unit": 53.62,
+      "weight_kg": 0.94,
+      "bsr": 529,
+      "drops30": 52,
+      "offers": 8,
+      "pack_qty": 1,
+      "image": ""
+    },
+    {
+      "asin": "B07QK2SPP7",
+      "title": "JBL FLIP 5, Waterproof Portable Bluetooth Speaker, Black, Small",
+      "brand": "JBL",
+      "sell_price": 69.95,
+      "fba_fee": 6.48,
+      "max_buy_unit": 43.08,
+      "weight_kg": 0.74,
+      "bsr": 95,
+      "drops30": 35,
+      "offers": 5,
+      "pack_qty": 1,
+      "image": ""
+    },
+    {
+      "asin": "B01EMZC8FI",
+      "title": "Tylenol Extra Strength Caplets, 500 mg Acetaminophen, Value Size, 225 Ct",
+      "brand": "Tylenol",
+      "sell_price": 28.2,
+      "fba_fee": 4.36,
+      "max_buy_unit": 14.73,
+      "weight_kg": 0.18,
+      "bsr": 142,
+      "drops30": 25,
+      "offers": 3,
+      "pack_qty": 1,
+      "image": ""
+    },
+    {
+      "asin": "B01IAI9QRQ",
+      "title": "Tylenol Reg Strngth 100'S Size 100ct Tylenol 325 Mg Regular Strength Pain Reliever",
+      "brand": "Tylenol",
+      "sell_price": 34.77,
+      "fba_fee": 4.64,
+      "max_buy_unit": 19.24,
+      "weight_kg": 0.26,
+      "bsr": 58969,
+      "drops30": 17,
+      "offers": 7,
+      "pack_qty": 3,
+      "image": ""
+    }
+  ]
 }
