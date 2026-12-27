@@ -2,13 +2,19 @@
 <html lang="ka">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AMZ Morning Bot — Command Center</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AMZ Morning Bot — Unified Command Center & Analytics Suite</title>
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <link id="pwa-icon" rel="icon" type="image/svg+xml" href="" />
   <style>
     :root {
       --bg: #0b0f17;
       --surface: #121826;
       --surface-2: #182133;
+      --surface-3: #1e293b;
       --border: #263248;
       --text: #e6edf7;
       --muted: #93a4bf;
@@ -21,950 +27,1328 @@
       --blue: #3b82f6;
       --blue-bg: rgba(59, 130, 246, 0.14);
       --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.14);
+      --cyan: #06b6d4;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
+    html, body {
+      margin: 0; padding: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
+      background: var(--bg); color: var(--text);
+      line-height: 1.45; -webkit-font-smoothing: antialiased;
     }
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 20px;
-      padding-bottom: 16px;
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Header & Nav */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 22px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    .topbar-inner {
+      max-width: 1440px; margin: 0 auto;
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .sub {
-      color: var(--muted);
-      font-size: 13px;
-      margin-top: 4px;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #22c55e);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.3);
     }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-tabs {
+      max-width: 1440px; margin: 0 auto;
+      padding: 0 16px 10px;
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .nav-tab:hover { color: var(--text); border-color: #3b4c6b; }
+    .nav-tab.active {
+      background: var(--blue-bg); border-color: var(--blue); color: #fff;
     }
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+      padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--surface-2); color: var(--text);
     }
-    .badge-blue { background: var(--blue-bg); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
-    .badge-green { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
-    .badge-yellow { background: var(--yellow-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
-    .badge-red { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); }
 
-    button, .btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s, border-color 0.15s;
+    /* Container & Sections */
+    .container { max-width: 1440px; margin: 0 auto; padding: 16px; }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Buttons & Inputs */
+    .btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.15s; white-space: nowrap;
     }
-    button:hover, .btn:hover { background: #202b42; border-color: #3a4c6e; }
+    .btn:hover { background: var(--surface-3); border-color: #3b4c6b; }
     .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .btn-primary:hover { background: #2563eb; border-color: #2563eb; }
-    .btn-green { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.4); color: #4ade80; }
-    .btn-green:hover { background: rgba(34, 197, 94, 0.28); }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #f87171; }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
-    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-green { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: var(--green); }
+    .btn-green:hover { background: rgba(34,197,94,0.24); }
+    .btn-yellow { background: var(--yellow-bg); border-color: rgba(245,158,11,0.4); color: var(--yellow); }
+    .btn-red { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: var(--red); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
 
+    .input, .select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--blue); }
+
+    /* Grids & Cards */
     .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 16px;
     }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
     }
-    .kpi-label { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-    .kpi-value { font-size: 22px; font-weight: 700; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    .info-panels {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
     }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-    .panel-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      color: var(--text);
-    }
-    .chip b { color: #93c5fd; }
-
-    /* Tools Grid: Quick FBA Calculator & Daily Buy Cart */
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .tool-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .calc-context {
-      font-size: 12px;
-      color: #93c5fd;
-      background: var(--blue-bg);
-      border: 1px solid rgba(59,130,246,0.25);
-      border-radius: 8px;
-      padding: 6px 10px;
-      display: none;
-    }
-    .calc-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .field label {
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-    .field input[type="number"], .field input[type="text"] {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 9px;
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-    }
-    .field input:focus { border-color: var(--blue); }
-    .calc-results {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-      gap: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .calc-stat { display: flex; flex-direction: column; gap: 2px; }
-    .calc-stat span { font-size: 11px; color: var(--muted); }
-    .calc-stat strong { font-size: 15px; }
-    .calc-breakdown {
-      font-size: 11.5px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+    .card-title {
+      font-size: 14px; font-weight: 700; margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
 
-    /* Cart & Budget */
-    .budget-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+    /* Filters bar */
+    .filters-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 16px;
     }
-    .budget-input-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--muted);
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .budget-input-wrap input {
-      width: 90px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .progress-wrap {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      height: 10px;
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      background: var(--green);
-      transition: width 0.25s ease, background 0.25s ease;
-    }
-    .progress-fill.over { background: var(--red); }
-    .budget-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .budget-meta .over-text { color: #f87171; font-weight: 700; }
-    .cart-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 240px;
-      overflow-y: auto;
-    }
-    .cart-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .cart-item-info { min-width: 0; flex: 1; }
-    .cart-item-title {
-      font-size: 12.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .cart-item-sub { font-size: 11px; color: var(--muted); }
-    .cart-item-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .cart-qty { min-width: 22px; text-align: center; font-size: 12.5px; font-weight: 700; }
+    .pill.active { background: var(--blue-bg); border-color: var(--blue); color: #fff; }
 
-    /* Controls & Deals */
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 8px 14px;
-      border-radius: 9px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: var(--blue-bg);
-      border-color: var(--blue);
-      color: #93c5fd;
-    }
-    .filters {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      flex: 1;
-      justify-content: flex-end;
-    }
-    .filters input, .filters select {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
-    }
-    .filters input { min-width: 220px; }
-
-    #dealsContainer {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    /* Deals Grid */
+    .deals-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
       gap: 14px;
     }
+    @media (max-width: 480px) { .deals-grid { grid-template-columns: 1fr; } }
     .deal-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s;
     }
-    .deal-card.green { border-left: 4px solid var(--green); }
-    .deal-card.watch { border-left: 4px solid var(--yellow); }
-    .deal-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      flex-wrap: wrap;
+    .deal-card:hover { border-color: #3b4c6b; }
+    .deal-card.is-green { border-left: 3px solid var(--green); }
+    .deal-card.is-watch { border-left: 3px solid var(--yellow); }
+    .deal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .deal-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+    .deal-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11px; color: var(--muted); }
+    .deal-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
     }
-    .deal-badges { display: flex; gap: 6px; flex-wrap: wrap; }
-    .deal-title { font-size: 14.5px; font-weight: 700; margin: 0; }
-    .deal-amz-title { font-size: 12px; color: var(--muted); }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      background: var(--surface-2);
-      border-radius: 8px;
-      padding: 9px;
-    }
-    .metric span { display: block; font-size: 11px; color: var(--muted); }
-    .metric strong { font-size: 13.5px; }
-    .deal-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      font-size: 12px;
-      color: var(--muted);
+    .metric-box { display: flex; flex-direction: column; }
+    .metric-k { font-size: 10px; color: var(--muted); }
+    .metric-v { font-size: 13px; font-weight: 700; }
+    .deal-submetrics {
+      display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
     }
     .deal-note {
-      font-size: 12px;
-      background: rgba(245, 158, 11, 0.09);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-      color: #fcd34d;
-      border-radius: 8px;
-      padding: 6px 9px;
+      font-size: 12px; color: #cbd5e1; background: var(--surface-2);
+      padding: 6px 8px; border-radius: 6px; border-left: 2px solid var(--blue);
     }
-    .deal-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 4px;
+    .deal-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+
+    /* Calculator */
+    .calc-layout { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    @media (max-width: 900px) { .calc-layout { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .breakdown-bar {
+      height: 14px; border-radius: 999px; overflow: hidden; display: flex;
+      background: var(--bg); border: 1px solid var(--border); margin: 12px 0;
     }
-    .empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
+    .bd-seg { height: 100%; transition: width 0.25s; }
+
+    /* Progress bar */
+    .prog-wrap {
+      height: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 999px; overflow: hidden; margin-top: 6px;
     }
-    .text-green { color: #4ade80; }
-    .text-yellow { color: #fbbf24; }
-    .text-red { color: #f87171; }
+    .prog-fill { height: 100%; background: var(--green); transition: width 0.25s; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* Analytics */
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    @media (max-width: 480px) { .analytics-grid { grid-template-columns: 1fr; } }
+    .funnel-row { margin-bottom: 10px; }
+    .funnel-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .funnel-bar-bg { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .funnel-bar { height: 100%; border-radius: 999px; transition: width 0.3s; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      max-width: 520px; width: 100%; padding: 18px; box-shadow: var(--shadow);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 200;
+      background: var(--surface-2); border: 1px solid var(--blue); color: #fff;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); display: none;
+    }
+    .toast.show { display: block; animation: fadeIn 0.15s ease; }
+    .text-green { color: var(--green); }
+    .text-yellow { color: var(--yellow); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+    .text-muted { color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <h1>AMZ Morning Bot <span class="badge badge-blue">Command Center</span></h1>
-        <div class="sub" id="updatedAt">ბოლო განახლება / Last Updated: იტვირთება...</div>
-      </div>
-      <div class="header-actions">
-        <span id="keepaStatusBadge" class="badge badge-muted">Keepa: -</span>
-        <button id="refreshBtn" onclick="loadDeals()">↻ განახლება / Refresh</button>
-      </div>
-    </header>
 
-    <section class="kpi-grid" id="kpiGrid"></section>
-
-    <section class="info-panels">
-      <div class="panel">
-        <div class="panel-title">Keepa &amp; Blocked სტატისტიკა / Rejections</div>
-        <div class="chips" id="blockedStats"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">AMZ</div>
+      <div>
+        <div class="brand-title">AMZ Morning Bot — Command Center</div>
+        <div class="brand-sub" id="hdr-updated">იტვირთება...</div>
       </div>
-      <div class="panel">
-        <div class="panel-title">აქტიური წესები / Active Rules</div>
-        <div class="chips" id="activeRules"></div>
-      </div>
-    </section>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-sm" id="btn-install-pwa" style="display:none;">📲 აპის დაყენება</button>
+      <button class="btn btn-sm" onclick="loadDeals()">🔄 განახლება</button>
+      <button class="btn btn-sm btn-primary" onclick="openManualDealModal()">+ ხელით დილის დამატება</button>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="deals" onclick="switchTab('deals')">📡 ლაივ დილები <span class="badge" id="nav-deals-count">0</span></button>
+    <button class="nav-tab" data-tab="calc" onclick="switchTab('calc')">🧮 FBA კალკულატორი</button>
+    <button class="nav-tab" data-tab="cart" onclick="switchTab('cart')">🛒 კალათა &amp; ჟურნალი <span class="badge badge-blue" id="nav-cart-count">0</span></button>
+    <button class="nav-tab" data-tab="analytics" onclick="switchTab('analytics')">📊 სტატისტიკა &amp; ანალიტიკა</button>
+  </nav>
+</header>
 
-    <section class="tools-grid">
-      <!-- Quick FBA Calculator -->
-      <div class="tool-card" id="calcSection">
-        <div class="panel-title" style="margin-bottom:0;">
-          <span>🧮 სწრაფი FBA მოგების კალკულატორი</span>
-          <span id="calcVerdict" class="badge badge-muted">-</span>
+<main class="container">
+  <!-- 1. LIVE DEALS FEED -->
+  <section id="sec-deals" class="section active">
+    <div class="kpi-grid" id="deals-kpis"></div>
+
+    <div class="filters-bar">
+      <div class="pill-group" id="deal-type-pills">
+        <button class="pill active" data-type="all" onclick="setDealType('all')">ყველა</button>
+        <button class="pill" data-type="green" onclick="setDealType('green')">🟢 Green Deals</button>
+        <button class="pill" data-type="watch" onclick="setDealType('watch')">🟡 Watchlist</button>
+      </div>
+      <input type="text" class="input" id="deal-search" placeholder="ძებნა: ASIN, სათაური, მაღაზია..." style="flex:1; min-width:200px;" oninput="renderDeals()" />
+      <select class="select" id="deal-store-filter" onchange="renderDeals()">
+        <option value="all">ყველა მაღაზია</option>
+      </select>
+      <select class="select" id="deal-sort" onchange="renderDeals()">
+        <option value="score">სორტირება: Score</option>
+        <option value="net">სორტირება: Net მოგება</option>
+        <option value="roi">სორტირება: ROI %</option>
+        <option value="drops30">სორტირება: Drops/30დღ</option>
+      </select>
+    </div>
+
+    <div class="deals-grid" id="deals-container"></div>
+  </section>
+
+  <!-- 2. FBA PROFIT STUDIO -->
+  <section id="sec-calc" class="section">
+    <div class="calc-layout">
+      <div class="card">
+        <div class="card-title">
+          <span>🧮 FBA Profit Studio</span>
+          <div id="calc-deal-badge" class="badge badge-blue" style="display:none;"></div>
         </div>
-        <div class="calc-context" id="calcContext"></div>
-        <div class="calc-grid">
-          <div class="field">
-            <label for="calcBuy">Buy Cost ($)</label>
-            <input type="number" id="calcBuy" step="0.01" min="0" value="0" oninput="recalcFBA()" />
+        <div class="form-grid">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label>პროდუქტი / ASIN (არასავალდებულო)</label>
+            <input type="text" class="input" id="c-title" placeholder="მაგ: B08XYZ1234 — Product Name" />
           </div>
           <div class="field">
-            <label for="calcSell">Amazon Sell Price ($)</label>
-            <input type="number" id="calcSell" step="0.01" min="0" value="0" oninput="recalcFBA()" />
+            <label>მაღაზია</label>
+            <input type="text" class="input" id="c-store" placeholder="მაგ: Walmart / Target" />
           </div>
           <div class="field">
-            <label for="calcCoupon">კუპონი / ფასდაკლება (%)</label>
-            <input type="number" id="calcCoupon" step="0.5" min="0" max="99" value="0" oninput="recalcFBA()" />
+            <label>ASIN</label>
+            <input type="text" class="input" id="c-asin" placeholder="B0..." />
           </div>
           <div class="field">
-            <label for="calcFba">Base FBA Fee ($)</label>
-            <input type="number" id="calcFba" step="0.01" min="0" value="0" oninput="recalcFBA()" />
+            <label>Buy Cost ($)</label>
+            <input type="number" step="0.01" class="input" id="c-buy" value="15.00" oninput="calcFBA()" />
           </div>
           <div class="field">
-            <label for="calcRefPct">
-              <span>Referral Fee (%)</span>
-              <input type="checkbox" id="calcIncludeRef" checked onchange="recalcFBA()" title="Referral Fee ჩართვა/გამორთვა" />
+            <label>
+              Amazon Sell Price ($)
+              <span id="c-price-toggle" style="display:none; margin-left:6px;">
+                <button type="button" class="btn btn-sm" onclick="useCalcPrice('target')">Target</button>
+                <button type="button" class="btn btn-sm" onclick="useCalcPrice('now')">Now</button>
+              </span>
             </label>
-            <input type="number" id="calcRefPct" step="0.5" min="0" max="50" value="15" oninput="recalcFBA()" />
+            <input type="number" step="0.01" class="input" id="c-sell" value="35.00" oninput="calcFBA()" />
           </div>
           <div class="field">
-            <label for="calcInbound">Inbound: Prep+UPS+Place ($)</label>
-            <input type="number" id="calcInbound" step="0.01" min="0" value="2.45" oninput="recalcFBA()" />
+            <label>კუპონი / ფასდაკლება (%)</label>
+            <input type="number" step="0.1" class="input" id="c-disc" value="0" oninput="calcFBA()" />
           </div>
           <div class="field">
-            <label for="calcTax">Sales Tax (%)</label>
-            <input type="number" id="calcTax" step="0.1" min="0" max="25" value="0" oninput="recalcFBA()" />
+            <label>Sales Tax (%)</label>
+            <input type="number" step="0.1" class="input" id="c-tax" value="0" oninput="calcFBA()" />
           </div>
           <div class="field">
-            <label for="calcQty">რაოდენობა (Qty)</label>
-            <input type="number" id="calcQty" step="1" min="1" value="1" oninput="recalcFBA()" />
+            <label>Base FBA Fee ($)</label>
+            <input type="number" step="0.01" class="input" id="c-fba" value="5.20" oninput="calcFBA()" />
+          </div>
+          <div class="field">
+            <label>Referral Fee (%)</label>
+            <input type="number" step="0.1" class="input" id="c-ref" value="15" oninput="calcFBA()" />
+          </div>
+          <div class="field">
+            <label>Inbound: Prep+UPS+Place ($)</label>
+            <input type="number" step="0.01" class="input" id="c-inbound" value="1.50" oninput="calcFBA()" />
+          </div>
+          <div class="field">
+            <label>რაოდენობა (Qty)</label>
+            <input type="number" step="1" min="1" class="input" id="c-qty" value="1" oninput="calcFBA()" />
           </div>
         </div>
-        <div class="calc-results">
-          <div class="calc-stat"><span>Net / ცალი</span><strong id="calcResNet">$0.00</strong></div>
-          <div class="calc-stat"><span>ROI (%)</span><strong id="calcResRoi">0.0%</strong></div>
-          <div class="calc-stat"><span>Margin (%)</span><strong id="calcResMargin">0.0%</strong></div>
-          <div class="calc-stat"><span>ჯამური მოგება</span><strong id="calcResTotal">$0.00</strong></div>
-        </div>
-        <div class="calc-breakdown" id="calcBreakdown">FBA + Referral + Inbound: $0.00</div>
       </div>
 
-      <!-- Daily Buy Cart & Budget Tracker -->
-      <div class="tool-card" id="cartSection">
-        <div class="panel-title" style="margin-bottom:0;">
-          <span>🛒 დღის საყიდლების კალათა &amp; ბიუჯეტი</span>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-sm" id="copyCsvBtn" onclick="copyCartCsv()">📋 CSV კოპირება</button>
-            <button class="btn-sm btn-danger" onclick="clearCart()">გასუფთავება</button>
+      <div class="card">
+        <div class="card-title">
+          <span>📈 შედეგი &amp; ვერდიქტი</span>
+          <span id="c-verdict" class="badge badge-green">GREEN</span>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="kpi-card">
+            <div class="kpi-label">Net მოგება / ცალი</div>
+            <div class="kpi-val" id="c-out-net">$0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ჯამური სუფთა მოგება</div>
+            <div class="kpi-val" id="c-out-total-net">$0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ROI %</div>
+            <div class="kpi-val" id="c-out-roi">0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Margin %</div>
+            <div class="kpi-val" id="c-out-margin">0%</div>
           </div>
         </div>
-        <div class="budget-row">
-          <div class="budget-input-wrap">
-            <label for="budgetInput">დღიური ბიუჯეტი ($):</label>
-            <input type="number" id="budgetInput" step="10" min="0" value="500" oninput="updateBudget(this.value)" />
+        <div class="kpi-card" style="margin-bottom:12px;">
+          <div class="kpi-label">Breakeven ფასი (ზარალის გარეშე მინიმუმი)</div>
+          <div class="kpi-val" id="c-out-be" style="font-size:18px;">$0.00</div>
+          <div class="kpi-sub" id="c-out-cost-summary"></div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--muted); display:flex; justify-content:space-between;">
+            <span>ხარჯების დაშლა: Buy / FBA+Ref / Inbound / Net</span>
+            <span id="c-bd-pct"></span>
           </div>
-          <div id="budgetStatusText" style="font-size:12.5px; font-weight:600;">$0.00 / $500.00</div>
+          <div class="breakdown-bar" id="c-breakdown-bar"></div>
         </div>
-        <div class="progress-wrap">
-          <div class="progress-fill" id="budgetProgress" style="width:0%"></div>
-        </div>
-        <div class="budget-meta">
-          <span id="budgetRemaining">დარჩენილი: $500.00</span>
-          <span id="cartAvgRoi">Avg ROI: 0.0%</span>
-        </div>
-        <div class="calc-results">
-          <div class="calc-stat"><span>Units</span><strong id="cartUnits">0</strong></div>
-          <div class="calc-stat"><span>Spend</span><strong id="cartSpend">$0.00</strong></div>
-          <div class="calc-stat"><span>Est. Net Profit</span><strong id="cartProfit" class="text-green">$0.00</strong></div>
-          <div class="calc-stat"><span>Avg ROI %</span><strong id="cartRoiStat">0.0%</strong></div>
-        </div>
-        <div class="cart-list" id="cartList">
-          <div style="text-align:center; color:var(--muted); font-size:12.5px; padding:16px 0;">კალათა ცარიელია — დაამატეთ დილები ქვემოდან</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+          <button class="btn btn-primary" onclick="addCalcToCart()">🛒 კალათაში დამატება</button>
+          <button class="btn btn-green" onclick="saveCalcToLedger()">✓ ნაყიდებში შენახვა</button>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="controls">
-      <div class="tabs">
-        <button class="tab active" data-tab="all" onclick="setTab('all')">ყველა / All (<span id="countAll">0</span>)</button>
-        <button class="tab" data-tab="green" onclick="setTab('green')">Green Deals (<span id="countGreen">0</span>)</button>
-        <button class="tab" data-tab="watch" onclick="setTab('watch')">Watch Deals (<span id="countWatch">0</span>)</button>
+  <!-- 3. CART & ORDERS LEDGER -->
+  <section id="sec-cart" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>🛒 დღის კალათა &amp; ბიუჯეტი</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="font-size:12px; color:var(--muted);">დღიური ბიუჯეტი ($):</label>
+          <input type="number" id="budget-limit-input" class="input" style="width:95px; padding:4px 8px;" onchange="updateBudgetLimit()" />
+          <button class="btn btn-green btn-sm" onclick="confirmAllCart()">✓ შესყიდვის დადასტურება (გადატანა ჟურნალში)</button>
+          <button class="btn btn-red btn-sm" onclick="clearCart()">გასუფთავება</button>
+        </div>
       </div>
-      <div class="filters">
-        <input type="text" id="searchInput" placeholder="ძებნა: სათაური, ASIN, მაღაზია..." oninput="renderDeals()" />
-        <select id="sortSelect" onchange="renderDeals()">
-          <option value="score">სორტირება: Score (მაღალი)</option>
-          <option value="net">სორტირება: Net მოგება ($)</option>
-          <option value="roi">სორტირება: ROI (%)</option>
-          <option value="drops30">სორტირება: Drops / 30დღ</option>
+
+      <div class="kpi-grid" id="cart-kpis"></div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span class="text-muted">ბიუჯეტის ათვისება</span>
+          <span id="budget-prog-label">0%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" id="budget-prog-fill" style="width:0%;"></div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>პროდუქტი / ASIN</th>
+              <th>მაღაზია</th>
+              <th>Buy ($)</th>
+              <th>Sell ($)</th>
+              <th>რაოდენობა</th>
+              <th>ჯამი ($)</th>
+              <th>მოგება ($)</th>
+              <th>ROI %</th>
+              <th>მოქმედება</th>
+            </tr>
+          </thead>
+          <tbody id="cart-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📒 შესყიდვების ჟურნალი (Orders Ledger)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="exportLedgerCSV()">📄 CSV ექსპორტი</button>
+          <button class="btn btn-sm" onclick="exportBackupJSON()">💾 JSON Backup</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            📂 JSON აღდგენა
+            <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>თარიღი</th>
+              <th>ASIN / პროდუქტი</th>
+              <th>მაღაზია</th>
+              <th>Qty</th>
+              <th>დანახარჯი ($)</th>
+              <th>მოსალ. მოგება ($)</th>
+              <th>ROI %</th>
+              <th>სტატუსი</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ledger-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. STATISTICS & ANALYTICS -->
+  <section id="sec-analytics" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>💼 ჩემი ბიზნესის ფინანსური სტატისტიკა (ჟურნალი &amp; კალათა)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div class="pill-group" id="analytics-period-pills">
+            <button class="pill" data-period="today" onclick="setAnalyticsPeriod('today')">დღეს</button>
+            <button class="pill" data-period="7d" onclick="setAnalyticsPeriod('7d')">ბოლო 7 დღე</button>
+            <button class="pill" data-period="30d" onclick="setAnalyticsPeriod('30d')">ბოლო 30 დღე</button>
+            <button class="pill active" data-period="all" onclick="setAnalyticsPeriod('all')">სულ</button>
+          </div>
+          <label style="font-size:12px; color:var(--muted);">დღიური მიზანი ($):</label>
+          <input type="number" id="profit-goal-input" class="input" style="width:85px; padding:4px 8px;" onchange="updateProfitGoal()" />
+        </div>
+      </div>
+      <div class="kpi-grid" id="biz-kpis"></div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span class="text-muted">დღევანდელი მოგების გეგმის შესრულება</span>
+          <span id="goal-prog-label">0%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" id="goal-prog-fill" style="width:0%; background:var(--blue);"></div></div>
+      </div>
+      <div class="analytics-grid">
+        <div class="card" style="margin:0; background:var(--bg);">
+          <div class="card-title" style="font-size:13px;">📊 დღეების მიხედვით დანახარჯი vs მოგება</div>
+          <div id="chart-daily-svg"></div>
+        </div>
+        <div class="card" style="margin:0; background:var(--bg);">
+          <div class="card-title" style="font-size:13px;">📦 ინვენტარის სტატუსების განაწილება</div>
+          <div id="chart-status-svg"></div>
+        </div>
+        <div class="card" style="margin:0; background:var(--bg);">
+          <div class="card-title" style="font-size:13px;">🏪 ტოპ მაღაზიები მოგების მიხედვით</div>
+          <div id="chart-top-stores"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="card">
+        <div class="card-title">🔻 სკანერის ფუნელი (Scanner Funnel)</div>
+        <div id="scanner-funnel"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>🛑 Keepa უარყოფის მიზეზები &amp; ტოკენები</span>
+          <span class="badge badge-purple" id="keepa-tokens-badge">Tokens: -</span>
+        </div>
+        <div id="keepa-tokens-bar" style="margin-bottom:14px;"></div>
+        <div id="keepa-rejections"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏪 დილებისა და მაღაზიების სტატისტიკა (Live Deals)</div>
+      <div class="kpi-grid" id="deals-stats-kpis"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>მაღაზია</th>
+              <th>დილების რაოდენობა</th>
+              <th>საშუალო ROI %</th>
+              <th>საშუალო Net ($)</th>
+              <th>საშუალო Drops/30დღ</th>
+            </tr>
+          </thead>
+          <tbody id="store-ranking-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Manual Deal Modal -->
+<div class="modal-backdrop" id="manual-modal">
+  <div class="modal">
+    <div class="card-title">
+      <span>+ ხელით დილის დამატება</span>
+      <button class="btn btn-sm" onclick="closeManualDealModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>ASIN *</label><input type="text" class="input" id="m-asin" placeholder="B0..." /></div>
+      <div class="field"><label>მაღაზია *</label><input type="text" class="input" id="m-store" placeholder="Walmart" /></div>
+      <div class="field" style="grid-column:1/-1;"><label>სათაური *</label><input type="text" class="input" id="m-title" placeholder="პროდუქტის დასახელება" /></div>
+      <div class="field"><label>Buy ($)</label><input type="number" step="0.01" class="input" id="m-buy" value="10" /></div>
+      <div class="field"><label>Target Amazon ($)</label><input type="number" step="0.01" class="input" id="m-sell" value="28" /></div>
+      <div class="field"><label>Net მოგება ($)</label><input type="number" step="0.01" class="input" id="m-net" value="7" /></div>
+      <div class="field"><label>ROI (%)</label><input type="number" step="0.1" class="input" id="m-roi" value="70" /></div>
+      <div class="field"><label>Drops / 30დღ</label><input type="number" class="input" id="m-drops" value="45" /></div>
+      <div class="field"><label>კატეგორია</label>
+        <select class="select" id="m-tier">
+          <option value="green">🟢 Green Deal</option>
+          <option value="watch">🟡 Watchlist</option>
         </select>
       </div>
-    </section>
-
-    <main id="dealsContainer"></main>
+      <div class="field" style="grid-column:1/-1;"><label>წყაროს URL (არასავალდებულო)</label><input type="url" class="input" id="m-url" placeholder="https://..." /></div>
+      <div class="field" style="grid-column:1/-1;"><label>შენიშვნა</label><input type="text" class="input" id="m-note" placeholder="კუპონი, კომენტარი..." /></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button class="btn" onclick="closeManualDealModal()">გაუქმება</button>
+      <button class="btn btn-primary" onclick="saveManualDeal()">დამატება</button>
+    </div>
   </div>
+</div>
 
-  <script>
-    let appData = null;
-    let currentTab = 'all';
-    let dealIndexMap = {};
+<div class="toast" id="toast"></div>
 
-    const CART_KEY = 'amz_morning_cart_v1';
-    const BUDGET_KEY = 'amz_morning_budget_v1';
-    let cart = [];
-    let dailyBudget = 500;
+<script>
+// PWA Setup
+(function initPWA() {
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0f17"/><rect x="16" y="16" width="160" height="160" rx="32" fill="#3b82f6"/><text x="96" y="118" font-family="Arial,sans-serif" font-size="64" font-weight="bold" fill="#fff" text-anchor="middle">AMZ</text></svg>`;
+  const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+  document.getElementById('pwa-icon').href = iconUrl;
+  const manifest = {
+    name: 'AMZ Morning Bot — Command Center',
+    short_name: 'AMZ Bot',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#0b0f17',
+    theme_color: '#0b0f17',
+    icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+  };
+  document.getElementById('pwa-manifest').href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
 
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const fmtMoney = (v) => (v === null || v === undefined || isNaN(v)) ? '-' : '$' + Number(v).toFixed(2);
-    const fmtNum = (v) => (v === null || v === undefined || isNaN(v)) ? '-' : Number(v).toLocaleString();
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById('btn-install-pwa');
+    btn.style.display = 'inline-flex';
+    btn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btn.style.display = 'none';
+    };
+  });
+})();
 
-    function loadStorage() {
-      try {
-        const savedCart = localStorage.getItem(CART_KEY);
-        if (savedCart) cart = JSON.parse(savedCart) || [];
-      } catch (e) { cart = []; }
-      try {
-        const savedBudget = localStorage.getItem(BUDGET_KEY);
-        if (savedBudget !== null && !isNaN(Number(savedBudget))) {
-          dailyBudget = Number(savedBudget);
-        }
-      } catch (e) {}
-      const bi = document.getElementById('budgetInput');
-      if (bi) bi.value = dailyBudget;
+// State
+let dealsData = { updated_at: null, rules: {}, stats: {}, keepa: {}, green_deals: [], watch_deals: [] };
+let seenCount = null;
+let dealTypeFilter = 'all';
+let analyticsPeriod = 'all';
+let loadedCalcDeal = null;
+
+const LS = {
+  CART: 'amz_cart_v2',
+  LEDGER: 'amz_orders_ledger_v2',
+  BUDGET: 'amz_daily_budget_v2',
+  GOAL: 'amz_profit_goal_v2',
+  MANUAL: 'amz_manual_deals_v2'
+};
+
+const getLS = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
+const setLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let cart = getLS(LS.CART, []);
+let ledger = getLS(LS.LEDGER, []);
+let dailyBudget = Number(getLS(LS.BUDGET, 500));
+let profitGoal = Number(getLS(LS.GOAL, 150));
+let manualDeals = getLS(LS.MANUAL, []);
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+const fmt$ = (n) => '$' + (Number(n) || 0).toFixed(2);
+const fmtPct = (n) => (Number(n) || 0).toFixed(1) + '%';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'sec-' + tab));
+  if (tab === 'analytics') renderAnalytics();
+  if (tab === 'cart') renderCartAndLedger();
+}
+
+// Fetch deals.json & seen_deals.json
+async function loadDeals() {
+  try {
+    const res = await fetch('./deals.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    dealsData = await res.json();
+    document.getElementById('hdr-updated').textContent = dealsData.updated_at ? `განახლდა: ${dealsData.updated_at}` : 'მონაცემები ჩატვირთულია';
+    const r = dealsData.rules || {};
+    const inboundDefault = (Number(r.prep_cost || 0) + Number(r.ups_cost || 0) + Number(r.placement_fee || 0));
+    if (inboundDefault > 0 && !loadedCalcDeal) {
+      document.getElementById('c-inbound').value = inboundDefault.toFixed(2);
+      calcFBA();
     }
+  } catch (e) {
+    document.getElementById('hdr-updated').textContent = 'deals.json ვერ ჩაიტვირთა (ოფლაინ/ლოკალური რეჟიმი)';
+  }
 
-    function saveCart() {
-      try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
+  try {
+    const sRes = await fetch('./seen_deals.json?t=' + Date.now(), { cache: 'no-store' });
+    if (sRes.ok) {
+      const sData = await sRes.json();
+      seenCount = Array.isArray(sData) ? sData.length : (typeof sData === 'object' && sData ? Object.keys(sData).length : null);
     }
+  } catch {}
 
-    function updateBudget(val) {
-      dailyBudget = Math.max(0, Number(val) || 0);
-      try { localStorage.setItem(BUDGET_KEY, String(dailyBudget)); } catch (e) {}
-      renderCart();
+  populateStoreFilter();
+  renderDeals();
+  renderAnalytics();
+}
+
+function getAllDeals() {
+  const g = (dealsData.green_deals || []).map(d => ({ ...d, _tier: 'green' }));
+  const w = (dealsData.watch_deals || []).map(d => ({ ...d, _tier: 'watch' }));
+  const m = manualDeals.map(d => ({ ...d, _manual: true }));
+  return [...m, ...g, ...w];
+}
+
+function populateStoreFilter() {
+  const sel = document.getElementById('deal-store-filter');
+  const cur = sel.value;
+  const stores = [...new Set(getAllDeals().map(d => d.store).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="all">ყველა მაღაზია</option>' + stores.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if (stores.includes(cur)) sel.value = cur;
+}
+
+function setDealType(t) {
+  dealTypeFilter = t;
+  document.querySelectorAll('#deal-type-pills .pill').forEach(p => p.classList.toggle('active', p.dataset.type === t));
+  renderDeals();
+}
+
+function renderDeals() {
+  const all = getAllDeals();
+  const greenCount = all.filter(d => d._tier === 'green').length;
+  const watchCount = all.filter(d => d._tier === 'watch').length;
+  document.getElementById('nav-deals-count').textContent = all.length;
+
+  const avgRoi = all.length ? all.reduce((a, d) => a + Number(d.roi || 0), 0) / all.length : 0;
+  document.getElementById('deals-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">სულ დილები</div><div class="kpi-val">${all.length}</div><div class="kpi-sub">ხელით: ${manualDeals.length}</div></div>
+    <div class="kpi-card"><div class="kpi-label">🟢 Green Deals</div><div class="kpi-val text-green">${greenCount}</div></div>
+    <div class="kpi-card"><div class="kpi-label">🟡 Watchlist</div><div class="kpi-val text-yellow">${watchCount}</div></div>
+    <div class="kpi-card"><div class="kpi-label">საშუალო ROI</div><div class="kpi-val text-blue">${fmtPct(avgRoi)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">ნანახი დილები (Seen)</div><div class="kpi-val">${seenCount !== null ? seenCount : (dealsData.stats?.scanned ?? '-')}</div></div>
+  `;
+
+  const q = document.getElementById('deal-search').value.trim().toLowerCase();
+  const storeF = document.getElementById('deal-store-filter').value;
+  const sortBy = document.getElementById('deal-sort').value;
+
+  let filtered = all.filter(d => {
+    if (dealTypeFilter !== 'all' && d._tier !== dealTypeFilter) return false;
+    if (storeF !== 'all' && d.store !== storeF) return false;
+    if (q) {
+      const hay = `${d.asin || ''} ${d.title || ''} ${d.store || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
     }
+    return true;
+  });
 
-    function setTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      renderDeals();
-    }
+  filtered.sort((a, b) => Number(b[sortBy] || 0) - Number(a[sortBy] || 0));
 
-    function copyAsin(asin, btn) {
-      if (!asin) return;
-      navigator.clipboard?.writeText(asin).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✓ Copied';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
-      });
-    }
+  const container = document.getElementById('deals-container');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">დილები არ მოიძებნა</div>`;
+    return;
+  }
 
-    function loadIntoCalc(key) {
-      const d = dealIndexMap[key];
-      if (!d) return;
-      const sell = (d.target_amz !== null && d.target_amz !== undefined) ? d.target_amz : (d.now_price || 0);
-      document.getElementById('calcBuy').value = Number(d.buy || 0).toFixed(2);
-      document.getElementById('calcSell').value = Number(sell || 0).toFixed(2);
-      document.getElementById('calcFba').value = Number(d.base_fba || 0).toFixed(2);
-      document.getElementById('calcQty').value = Math.max(1, Number(d.qty || 1));
-      document.getElementById('calcCoupon').value = 0;
-      document.getElementById('calcTax').value = 0;
+  container.innerHTML = filtered.map((d, idx) => {
+    const asin = d.asin || '';
+    const srcUrl = d.url || d.source_url || '';
+    const amzUrl = d.amz_url || (asin ? `https://www.amazon.com/dp/${asin}` : '#');
+    const keepaUrl = d.keepa_url || (asin ? `https://keepa.com/#!product/1-${asin}` : '#');
+    const tierBadge = d._tier === 'green' ? '<span class="badge badge-green">GREEN</span>' : '<span class="badge badge-yellow">WATCH</span>';
+    const amzWarn = d.amz_seller ? '<span class="badge badge-red">⚠ AMZ Seller</span>' : '';
+    const scoreBadge = d.score !== undefined ? `<span class="badge badge-blue">Score: ${d.score}</span>` : '';
+    const payload = encodeURIComponent(JSON.stringify(d));
 
-      const ctx = document.getElementById('calcContext');
-      ctx.style.display = 'block';
-      ctx.textContent = `ჩატვირთულია: ${d.asin || ''} — ${d.title || ''}`;
-
-      recalcFBA();
-      document.getElementById('calcSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function recalcFBA() {
-      const buy = Number(document.getElementById('calcBuy').value) || 0;
-      const sell = Number(document.getElementById('calcSell').value) || 0;
-      const coupon = Number(document.getElementById('calcCoupon').value) || 0;
-      const baseFba = Number(document.getElementById('calcFba').value) || 0;
-      const includeRef = document.getElementById('calcIncludeRef').checked;
-      const refPct = includeRef ? (Number(document.getElementById('calcRefPct').value) || 0) : 0;
-      const inbound = Number(document.getElementById('calcInbound').value) || 0;
-      const tax = Number(document.getElementById('calcTax').value) || 0;
-      const qty = Math.max(1, parseInt(document.getElementById('calcQty').value, 10) || 1);
-
-      const effectiveBuy = buy * (1 - coupon / 100);
-      const buyWithTax = effectiveBuy * (1 + tax / 100);
-      const referralFee = sell * (refPct / 100);
-      const totalFees = baseFba + referralFee + inbound;
-      const netUnit = sell - buyWithTax - totalFees;
-      const roi = buyWithTax > 0 ? (netUnit / buyWithTax) * 100 : 0;
-      const margin = sell > 0 ? (netUnit / sell) * 100 : 0;
-      const totalProfit = netUnit * qty;
-
-      const netEl = document.getElementById('calcResNet');
-      netEl.textContent = fmtMoney(netUnit);
-      netEl.className = netUnit >= 0 ? 'text-green' : 'text-red';
-
-      const roiEl = document.getElementById('calcResRoi');
-      roiEl.textContent = roi.toFixed(1) + '%';
-      roiEl.className = roi >= 0 ? 'text-green' : 'text-red';
-
-      document.getElementById('calcResMargin').textContent = margin.toFixed(1) + '%';
-
-      const totEl = document.getElementById('calcResTotal');
-      totEl.textContent = fmtMoney(totalProfit);
-      totEl.className = totalProfit >= 0 ? 'text-green' : 'text-red';
-
-      document.getElementById('calcBreakdown').textContent =
-        `Effective Buy: ${fmtMoney(buyWithTax)} | FBA (${fmtMoney(baseFba)}) + Referral (${fmtMoney(referralFee)}) + Inbound (${fmtMoney(inbound)}) = ${fmtMoney(totalFees)}`;
-
-      const rules = (appData && appData.rules) ? appData.rules : {};
-      const minNet = Number(rules.min_net ?? 3);
-      const minRoi = Number(rules.min_roi ?? 20);
-      const verdictEl = document.getElementById('calcVerdict');
-
-      if (sell <= 0 && buy <= 0) {
-        verdictEl.className = 'badge badge-muted';
-        verdictEl.textContent = '-';
-      } else if (netUnit >= minNet && roi >= minRoi) {
-        verdictEl.className = 'badge badge-green';
-        verdictEl.textContent = 'GREEN';
-      } else if (netUnit > 0) {
-        verdictEl.className = 'badge badge-yellow';
-        verdictEl.textContent = 'WATCH';
-      } else {
-        verdictEl.className = 'badge badge-red';
-        verdictEl.textContent = 'PASS';
-      }
-    }
-
-    function addToCart(key) {
-      const d = dealIndexMap[key];
-      if (!d) return;
-      const existing = cart.find(item => item.asin === d.asin && item.store === d.store);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        const sell = (d.target_amz !== null && d.target_amz !== undefined) ? d.target_amz : (d.now_price || 0);
-        cart.push({
-          asin: d.asin || '',
-          title: d.title || d.amz_title || d.asin || 'Unknown',
-          store: d.store || '',
-          buy: Number(d.buy || 0),
-          sell: Number(sell || 0),
-          net: Number(d.net || 0),
-          roi: Number(d.roi || 0),
-          qty: Math.max(1, Number(d.qty || 1)),
-          link: d.link || ''
-        });
-      }
-      saveCart();
-      renderCart();
-    }
-
-    function changeCartQty(idx, delta) {
-      if (!cart[idx]) return;
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) {
-        cart.splice(idx, 1);
-      }
-      saveCart();
-      renderCart();
-    }
-
-    function removeCartItem(idx) {
-      cart.splice(idx, 1);
-      saveCart();
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      saveCart();
-      renderCart();
-    }
-
-    function copyCartCsv() {
-      if (!cart.length) return;
-      const headers = ['ASIN', 'Title', 'Store', 'Qty', 'Buy', 'Sell', 'Net_Unit', 'Total_Spend', 'Total_Net', 'ROI_%', 'Link'];
-      const rows = cart.map(i => [
-        i.asin,
-        `"${String(i.title || '').replace(/"/g, '""')}"`,
-        `"${String(i.store || '').replace(/"/g, '""')}"`,
-        i.qty,
-        i.buy.toFixed(2),
-        i.sell.toFixed(2),
-        i.net.toFixed(2),
-        (i.buy * i.qty).toFixed(2),
-        (i.net * i.qty).toFixed(2),
-        i.roi.toFixed(1),
-        i.link || ''
-      ].join(','));
-      const csv = [headers.join(','), ...rows].join('\n');
-      navigator.clipboard?.writeText(csv).then(() => {
-        const btn = document.getElementById('copyCsvBtn');
-        const orig = btn.textContent;
-        btn.textContent = '✓ CSV დაკოპირდა';
-        setTimeout(() => { btn.textContent = orig; }, 1400);
-      });
-    }
-
-    function renderCart() {
-      let totalUnits = 0;
-      let totalSpend = 0;
-      let totalProfit = 0;
-      cart.forEach(item => {
-        const q = Number(item.qty || 0);
-        totalUnits += q;
-        totalSpend += Number(item.buy || 0) * q;
-        totalProfit += Number(item.net || 0) * q;
-      });
-      const avgRoi = totalSpend > 0 ? (totalProfit / totalSpend) * 100 : 0;
-
-      document.getElementById('cartUnits').textContent = fmtNum(totalUnits);
-      document.getElementById('cartSpend').textContent = fmtMoney(totalSpend);
-      const profitEl = document.getElementById('cartProfit');
-      profitEl.textContent = fmtMoney(totalProfit);
-      profitEl.className = totalProfit >= 0 ? 'text-green' : 'text-red';
-      document.getElementById('cartRoiStat').textContent = avgRoi.toFixed(1) + '%';
-      document.getElementById('cartAvgRoi').textContent = `Avg ROI: ${avgRoi.toFixed(1)}%`;
-
-      document.getElementById('budgetStatusText').textContent = `${fmtMoney(totalSpend)} / ${fmtMoney(dailyBudget)}`;
-      const pct = dailyBudget > 0 ? Math.min(100, (totalSpend / dailyBudget) * 100) : (totalSpend > 0 ? 100 : 0);
-      const prog = document.getElementById('budgetProgress');
-      prog.style.width = pct + '%';
-      const isOver = totalSpend > dailyBudget;
-      prog.classList.toggle('over', isOver);
-
-      const remEl = document.getElementById('budgetRemaining');
-      const diff = dailyBudget - totalSpend;
-      if (isOver) {
-        remEl.className = 'over-text';
-        remEl.textContent = `გადაჭარბება: -${fmtMoney(Math.abs(diff))}`;
-      } else {
-        remEl.className = '';
-        remEl.textContent = `დარჩენილი: ${fmtMoney(diff)}`;
-      }
-
-      const list = document.getElementById('cartList');
-      if (!cart.length) {
-        list.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:12.5px; padding:16px 0;">კალათა ცარიელია — დაამატეთ დილები ქვემოდან</div>`;
-        return;
-      }
-      list.innerHTML = cart.map((item, idx) => `
-        <div class="cart-item">
-          <div class="cart-item-info">
-            <div class="cart-item-title" title="${esc(item.title)}">${esc(item.title)}</div>
-            <div class="cart-item-sub">${esc(item.store)} · ${esc(item.asin)} · Buy ${fmtMoney(item.buy)} · Net ${fmtMoney(item.net)}</div>
-          </div>
-          <div class="cart-item-controls">
-            <button class="btn-sm" onclick="changeCartQty(${idx}, -1)">-</button>
-            <span class="cart-qty">${item.qty}</span>
-            <button class="btn-sm" onclick="changeCartQty(${idx}, 1)">+</button>
-            ${item.link ? `<a class="btn btn-sm" href="${esc(item.link)}" target="_blank" rel="noopener">↗</a>` : ''}
-            <button class="btn-sm btn-danger" onclick="removeCartItem(${idx})" title="წაშლა">✕</button>
+    return `
+      <div class="deal-card ${d._tier === 'green' ? 'is-green' : 'is-watch'}">
+        <div class="deal-header">
+          <div>
+            <div class="deal-meta">
+              ${tierBadge} ${scoreBadge} ${amzWarn}
+              <span>🏪 ${esc(d.store || 'Unknown')}</span>
+              <span>ASIN: <b>${esc(asin)}</b></span>
+            </div>
+            <div class="deal-title" style="margin-top:4px;">${esc(d.title || asin)}</div>
           </div>
         </div>
-      `).join('');
-    }
+        <div class="deal-metrics">
+          <div class="metric-box"><span class="metric-k">Buy</span><span class="metric-v">${fmt$(d.buy)}</span></div>
+          <div class="metric-box"><span class="metric-k">Target AMZ</span><span class="metric-v">${fmt$(d.target_amz || d.avg90_price)}</span></div>
+          <div class="metric-box"><span class="metric-k">Net</span><span class="metric-v ${Number(d.net)>=0?'text-green':'text-red'}">${fmt$(d.net)}</span></div>
+          <div class="metric-box"><span class="metric-k">ROI</span><span class="metric-v text-blue">${fmtPct(d.roi)}</span></div>
+        </div>
+        <div class="deal-submetrics">
+          <span>Now: <b>${fmt$(d.now_price)}</b></span>
+          <span>90d Avg: <b>${fmt$(d.avg90_price)}</b></span>
+          <span>Drops/30d: <b>${d.drops30 ?? '-'}</b></span>
+          <span>Offers: <b>${d.offers ?? '-'}</b></span>
+          <span>Tier: <b>${esc(d.fba_tier || '-')}</b></span>
+          <span>Weight: <b>${d.weight_lb ?? '-'} lb</b></span>
+        </div>
+        ${d.note ? `<div class="deal-note">${esc(d.note)}</div>` : ''}
+        <div class="deal-actions">
+          <button class="btn btn-sm btn-primary" onclick="addDealToCart('${payload}')">+ კალათაში</button>
+          <button class="btn btn-sm" onclick="openDealInCalc('${payload}')">🧮 კალკულატორი</button>
+          <button class="btn btn-sm btn-green" onclick="markDealPurchased('${payload}')">✓ ნაყიდებში</button>
+          <button class="btn btn-sm" onclick="copyText('${esc(asin)}')">📋 ASIN</button>
+          ${srcUrl ? `<a class="btn btn-sm" href="${esc(srcUrl)}" target="_blank" rel="noopener">წყარო ↗</a>` : ''}
+          <a class="btn btn-sm" href="${esc(amzUrl)}" target="_blank" rel="noopener">Amazon ↗</a>
+          <a class="btn btn-sm" href="${esc(keepaUrl)}" target="_blank" rel="noopener">Keepa ↗</a>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
 
-    function renderSummary(data) {
-      document.getElementById('updatedAt').textContent = `ბოლო განახლება / Last Updated: ${data.updated_at || '-'}`;
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => toast('კოპირებულია: ' + txt)).catch(() => toast(txt));
+}
 
-      const keepa = data.keepa || {};
-      const kb = document.getElementById('keepaStatusBadge');
-      kb.className = `badge ${keepa.active ? 'badge-green' : 'badge-muted'}`;
-      kb.textContent = `Keepa: ${keepa.active ? 'Active' : 'Inactive'} · Tokens: ${keepa.tokens_left ?? '-'}/${keepa.start_tokens ?? '-'}`;
+// Manual Deal Modal
+function openManualDealModal() { document.getElementById('manual-modal').classList.add('open'); }
+function closeManualDealModal() { document.getElementById('manual-modal').classList.remove('open'); }
+function saveManualDeal() {
+  const asin = document.getElementById('m-asin').value.trim();
+  const title = document.getElementById('m-title').value.trim();
+  const store = document.getElementById('m-store').value.trim() || 'Manual';
+  if (!asin || !title) return toast('შეიყვანეთ ASIN და სათაური');
+  const d = {
+    asin, title, store,
+    buy: Number(document.getElementById('m-buy').value || 0),
+    target_amz: Number(document.getElementById('m-sell').value || 0),
+    now_price: Number(document.getElementById('m-sell').value || 0),
+    avg90_price: Number(document.getElementById('m-sell').value || 0),
+    net: Number(document.getElementById('m-net').value || 0),
+    roi: Number(document.getElementById('m-roi').value || 0),
+    drops30: Number(document.getElementById('m-drops').value || 0),
+    _tier: document.getElementById('m-tier').value,
+    url: document.getElementById('m-url').value.trim(),
+    note: document.getElementById('m-note').value.trim(),
+    score: 90
+  };
+  manualDeals.unshift(d);
+  setLS(LS.MANUAL, manualDeals);
+  closeManualDealModal();
+  populateStoreFilter();
+  renderDeals();
+  toast('ხელით დილი დაემატა');
+}
 
-      const stats = data.stats || {};
-      const greenCount = (data.green_deals || []).length;
-      const watchCount = (data.watch_deals || []).length;
+// Calculator
+function openDealInCalc(encoded) {
+  const d = JSON.parse(decodeURIComponent(encoded));
+  loadedCalcDeal = d;
+  document.getElementById('c-title').value = d.title || '';
+  document.getElementById('c-store').value = d.store || '';
+  document.getElementById('c-asin').value = d.asin || '';
+  document.getElementById('c-buy').value = Number(d.buy || 0).toFixed(2);
+  const targetP = Number(d.target_amz || d.avg90_price || d.now_price || 0);
+  document.getElementById('c-sell').value = targetP.toFixed(2);
+  const r = dealsData.rules || {};
+  const inbound = Number(r.prep_cost || 0) + Number(r.ups_cost || 0) + Number(r.placement_fee || 0);
+  if (inbound > 0) document.getElementById('c-inbound').value = inbound.toFixed(2);
+  if (d.fba_fee) document.getElementById('c-fba').value = Number(d.fba_fee).toFixed(2);
+  document.getElementById('c-price-toggle').style.display = 'inline';
+  const badge = document.getElementById('calc-deal-badge');
+  badge.textContent = d.asin || 'Loaded';
+  badge.style.display = 'inline-block';
+  calcFBA();
+  switchTab('calc');
+}
 
-      document.getElementById('kpiGrid').innerHTML = `
-        <div class="kpi"><div class="kpi-label">დასკანერებული / Scanned</div><div class="kpi-value">${fmtNum(stats.scanned)}</div></div>
-        <div class="kpi"><div class="kpi-label">Green Deals (Passed)</div><div class="kpi-value text-green">${fmtNum(stats.passed ?? greenCount)}</div></div>
-        <div class="kpi"><div class="kpi-label">Watchlist</div><div class="kpi-value text-yellow">${fmtNum(stats.watchlist ?? watchCount)}</div></div>
-        <div class="kpi"><div class="kpi-label">AMZ Blocked</div><div class="kpi-value text-red">${fmtNum(stats.amz_blocked)}</div></div>
-        <div class="kpi"><div class="kpi-label">Rule Blocked</div><div class="kpi-value">${fmtNum(stats.rule_blocked)}</div></div>
-        <div class="kpi"><div class="kpi-label">Keepa Queries</div><div class="kpi-value">${fmtNum(keepa.queries)}</div></div>
+function useCalcPrice(mode) {
+  if (!loadedCalcDeal) return;
+  const p = mode === 'now' ? (loadedCalcDeal.now_price || loadedCalcDeal.target_amz) : (loadedCalcDeal.target_amz || loadedCalcDeal.avg90_price);
+  document.getElementById('c-sell').value = Number(p || 0).toFixed(2);
+  calcFBA();
+}
+
+function getCalcResults() {
+  const buy = Number(document.getElementById('c-buy').value || 0);
+  const sell = Number(document.getElementById('c-sell').value || 0);
+  const disc = Number(document.getElementById('c-disc').value || 0);
+  const tax = Number(document.getElementById('c-tax').value || 0);
+  const fba = Number(document.getElementById('c-fba').value || 0);
+  const refPct = Number(document.getElementById('c-ref').value || 15);
+  const inbound = Number(document.getElementById('c-inbound').value || 0);
+  const qty = Math.max(1, parseInt(document.getElementById('c-qty').value || 1, 10));
+
+  const effBuy = buy * (1 - disc / 100) * (1 + tax / 100);
+  const refFee = sell * (refPct / 100);
+  const totalCostUnit = effBuy + fba + refFee + inbound;
+  const netUnit = sell - totalCostUnit;
+  const totalNet = netUnit * qty;
+  const roi = effBuy > 0 ? (netUnit / effBuy) * 100 : 0;
+  const margin = sell > 0 ? (netUnit / sell) * 100 : 0;
+  const breakeven = (1 - refPct / 100) > 0 ? (effBuy + fba + inbound) / (1 - refPct / 100) : 0;
+
+  return { buy, effBuy, sell, fba, refFee, inbound, qty, netUnit, totalNet, roi, margin, breakeven };
+}
+
+function calcFBA() {
+  const r = getCalcResults();
+  const netEl = document.getElementById('c-out-net');
+  netEl.textContent = fmt$(r.netUnit);
+  netEl.className = 'kpi-val ' + (r.netUnit >= 0 ? 'text-green' : 'text-red');
+
+  const tNetEl = document.getElementById('c-out-total-net');
+  tNetEl.textContent = fmt$(r.totalNet);
+  tNetEl.className = 'kpi-val ' + (r.totalNet >= 0 ? 'text-green' : 'text-red');
+
+  document.getElementById('c-out-roi').textContent = fmtPct(r.roi);
+  document.getElementById('c-out-margin').textContent = fmtPct(r.margin);
+  document.getElementById('c-out-be').textContent = fmt$(r.breakeven);
+  document.getElementById('c-out-cost-summary').textContent = `Eff.Buy: ${fmt$(r.effBuy)} | FBA+Ref: ${fmt$(r.fba + r.refFee)} | Inbound: ${fmt$(r.inbound)}`;
+
+  const vEl = document.getElementById('c-verdict');
+  if (r.roi >= 30 && r.netUnit >= 5) { vEl.textContent = 'GREEN'; vEl.className = 'badge badge-green'; }
+  else if (r.roi >= 15 && r.netUnit > 0) { vEl.textContent = 'WATCH'; vEl.className = 'badge badge-yellow'; }
+  else { vEl.textContent = 'PASS'; vEl.className = 'badge badge-red'; }
+
+  const denom = Math.max(0.01, r.effBuy + r.fba + r.refFee + r.inbound + Math.max(0, r.netUnit));
+  const pBuy = (r.effBuy / denom * 100).toFixed(1);
+  const pFee = ((r.fba + r.refFee) / denom * 100).toFixed(1);
+  const pInb = (r.inbound / denom * 100).toFixed(1);
+  const pNet = (Math.max(0, r.netUnit) / denom * 100).toFixed(1);
+  document.getElementById('c-bd-pct').textContent = `${pBuy}% / ${pFee}% / ${pInb}% / ${pNet}%`;
+  document.getElementById('c-breakdown-bar').innerHTML = `
+    <div class="bd-seg" style="width:${pBuy}%; background:var(--blue);" title="Buy"></div>
+    <div class="bd-seg" style="width:${pFee}%; background:var(--yellow);" title="FBA+Ref"></div>
+    <div class="bd-seg" style="width:${pInb}%; background:var(--purple);" title="Inbound"></div>
+    <div class="bd-seg" style="width:${pNet}%; background:var(--green);" title="Net Profit"></div>
+  `;
+}
+
+function addCalcToCart() {
+  const r = getCalcResults();
+  addItemToCart({
+    asin: document.getElementById('c-asin').value.trim() || 'CUSTOM-' + Date.now().toString().slice(-4),
+    title: document.getElementById('c-title').value.trim() || 'კალკულატორის ნივთი',
+    store: document.getElementById('c-store').value.trim() || 'Custom',
+    buy: r.effBuy, sell: r.sell, net: r.netUnit, roi: r.roi, qty: r.qty
+  });
+}
+
+function saveCalcToLedger() {
+  const r = getCalcResults();
+  addOrderToLedger({
+    asin: document.getElementById('c-asin').value.trim() || 'CUSTOM',
+    title: document.getElementById('c-title').value.trim() || 'კალკულატორის ნივთი',
+    store: document.getElementById('c-store').value.trim() || 'Custom',
+    qty: r.qty,
+    spend: r.effBuy * r.qty,
+    profit: r.totalNet,
+    roi: r.roi
+  });
+  toast('შენახულია შესყიდვების ჟურნალში');
+}
+
+// Cart & Ledger
+function addDealToCart(encoded) {
+  const d = JSON.parse(decodeURIComponent(encoded));
+  addItemToCart({
+    asin: d.asin, title: d.title, store: d.store,
+    buy: Number(d.buy || 0), sell: Number(d.target_amz || d.avg90_price || 0),
+    net: Number(d.net || 0), roi: Number(d.roi || 0), qty: 1
+  });
+}
+
+function addItemToCart(item) {
+  const existing = cart.find(c => c.asin === item.asin && Math.abs(c.buy - item.buy) < 0.01);
+  if (existing) existing.qty += item.qty;
+  else cart.push({ ...item, id: Date.now() + Math.random() });
+  setLS(LS.CART, cart);
+  updateCartBadge();
+  toast('დაემატა კალათაში: ' + (item.asin || item.title));
+}
+
+function markDealPurchased(encoded) {
+  const d = JSON.parse(decodeURIComponent(encoded));
+  addOrderToLedger({
+    asin: d.asin, title: d.title, store: d.store,
+    qty: 1, spend: Number(d.buy || 0), profit: Number(d.net || 0), roi: Number(d.roi || 0)
+  });
+  toast('ჩაინიშნა ნაყიდებში: ' + d.asin);
+}
+
+function addOrderToLedger(entry) {
+  ledger.unshift({
+    id: Date.now() + Math.random(),
+    date: todayStr(),
+    asin: entry.asin || '-',
+    title: entry.title || '-',
+    store: entry.store || '-',
+    qty: Number(entry.qty || 1),
+    spend: Number(entry.spend || 0),
+    profit: Number(entry.profit || 0),
+    roi: Number(entry.roi || 0),
+    status: 'Ordered'
+  });
+  setLS(LS.LEDGER, ledger);
+  renderCartAndLedger();
+}
+
+function updateCartBadge() {
+  const totalQty = cart.reduce((a, c) => a + Number(c.qty || 0), 0);
+  document.getElementById('nav-cart-count').textContent = totalQty;
+}
+
+function changeCartQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  setLS(LS.CART, cart);
+  updateCartBadge();
+  renderCartAndLedger();
+}
+
+function confirmCartItem(idx) {
+  const c = cart[idx];
+  addOrderToLedger({
+    asin: c.asin, title: c.title, store: c.store,
+    qty: c.qty, spend: c.buy * c.qty, profit: c.net * c.qty, roi: c.roi
+  });
+  cart.splice(idx, 1);
+  setLS(LS.CART, cart);
+  updateCartBadge();
+  renderCartAndLedger();
+  toast('გადატანილია შესყიდვების ჟურნალში');
+}
+
+function confirmAllCart() {
+  if (!cart.length) return toast('კალათა ცარიელია');
+  cart.forEach(c => {
+    ledger.unshift({
+      id: Date.now() + Math.random(),
+      date: todayStr(),
+      asin: c.asin, title: c.title, store: c.store,
+      qty: c.qty, spend: c.buy * c.qty, profit: c.net * c.qty, roi: c.roi, status: 'Ordered'
+    });
+  });
+  cart = [];
+  setLS(LS.CART, cart);
+  setLS(LS.LEDGER, ledger);
+  updateCartBadge();
+  renderCartAndLedger();
+  toast('მთელი კალათა დადასტურდა და გადავიდა ჟურნალში!');
+}
+
+function clearCart() {
+  cart = [];
+  setLS(LS.CART, cart);
+  updateCartBadge();
+  renderCartAndLedger();
+}
+
+function updateBudgetLimit() {
+  dailyBudget = Math.max(1, Number(document.getElementById('budget-limit-input').value || 500));
+  setLS(LS.BUDGET, dailyBudget);
+  renderCartAndLedger();
+}
+
+function updateOrderStatus(idx, status) {
+  ledger[idx].status = status;
+  setLS(LS.LEDGER, ledger);
+}
+
+function deleteOrder(idx) {
+  ledger.splice(idx, 1);
+  setLS(LS.LEDGER, ledger);
+  renderCartAndLedger();
+}
+
+function renderCartAndLedger() {
+  document.getElementById('budget-limit-input').value = dailyBudget;
+  const units = cart.reduce((a, c) => a + c.qty, 0);
+  const spend = cart.reduce((a, c) => a + c.buy * c.qty, 0);
+  const profit = cart.reduce((a, c) => a + c.net * c.qty, 0);
+  const avgRoi = spend > 0 ? (profit / spend * 100) : 0;
+
+  document.getElementById('cart-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">ერთეულები</div><div class="kpi-val">${units}</div></div>
+    <div class="kpi-card"><div class="kpi-label">ჯამური დანახარჯი</div><div class="kpi-val">${fmt$(spend)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">მოსალ. მოგება</div><div class="kpi-val text-green">${fmt$(profit)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">საშუალო ROI</div><div class="kpi-val text-blue">${fmtPct(avgRoi)}</div></div>
+  `;
+
+  const pct = Math.min(100, (spend / Math.max(1, dailyBudget)) * 100);
+  document.getElementById('budget-prog-label').textContent = `${fmt$(spend)} / ${fmt$(dailyBudget)} (${pct.toFixed(0)}%)`;
+  const fill = document.getElementById('budget-prog-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = spend > dailyBudget ? 'var(--red)' : 'var(--green)';
+
+  const ct = document.getElementById('cart-tbody');
+  ct.innerHTML = cart.length ? cart.map((c, i) => `
+    <tr>
+      <td><b>${esc(c.asin)}</b><br><span class="text-muted">${esc(c.title)}</span></td>
+      <td>${esc(c.store)}</td>
+      <td>${fmt$(c.buy)}</td>
+      <td>${fmt$(c.sell)}</td>
+      <td>
+        <button class="btn btn-sm" onclick="changeCartQty(${i},-1)">-</button>
+        <span style="margin:0 6px; font-weight:700;">${c.qty}</span>
+        <button class="btn btn-sm" onclick="changeCartQty(${i},1)">+</button>
+      </td>
+      <td>${fmt$(c.buy * c.qty)}</td>
+      <td class="text-green">${fmt$(c.net * c.qty)}</td>
+      <td>${fmtPct(c.roi)}</td>
+      <td><button class="btn btn-sm btn-green" onclick="confirmCartItem(${i})">✓ დადასტურება</button></td>
+    </tr>
+  `).join('') : `<tr><td colspan="9" style="text-align:center; color:var(--muted);">კალათა ცარიელია</td></tr>`;
+
+  const lt = document.getElementById('ledger-tbody');
+  const statuses = [
+    ['Ordered', 'Ordered / შეკვეთილია'],
+    ['Prep', 'At Prep / პრეპშია'],
+    ['FBA', 'FBA Inbound / გზაშია'],
+    ['Sold', 'Live/Sold / გაყიდულია']
+  ];
+  lt.innerHTML = ledger.length ? ledger.map((o, i) => `
+    <tr>
+      <td>${esc(o.date)}</td>
+      <td><b>${esc(o.asin)}</b><br><span class="text-muted">${esc(o.title)}</span></td>
+      <td>${esc(o.store)}</td>
+      <td>${o.qty}</td>
+      <td>${fmt$(o.spend)}</td>
+      <td class="text-green">${fmt$(o.profit)}</td>
+      <td>${fmtPct(o.roi)}</td>
+      <td>
+        <select class="select" style="padding:4px 6px; font-size:11px;" onchange="updateOrderStatus(${i}, this.value)">
+          ${statuses.map(([val, lbl]) => `<option value="${val}" ${o.status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+        </select>
+      </td>
+      <td><button class="btn btn-sm btn-red" onclick="deleteOrder(${i})">✕</button></td>
+    </tr>
+  `).join('') : `<tr><td colspan="9" style="text-align:center; color:var(--muted);">შესყიდვების ჟურნალი ცარიელია</td></tr>`;
+}
+
+function exportLedgerCSV() {
+  const headers = ['Date', 'ASIN', 'Title', 'Store', 'Qty', 'Spend', 'ExpectedProfit', 'ROI', 'Status'];
+  const rows = ledger.map(o => [o.date, o.asin, `"${(o.title||'').replace(/"/g,'""')}"`, `"${(o.store||'').replace(/"/g,'""')}"`, o.qty, o.spend.toFixed(2), o.profit.toFixed(2), o.roi.toFixed(1), o.status]);
+  const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `amz-orders-${todayStr()}.csv`;
+  a.click();
+}
+
+function exportBackupJSON() {
+  const data = { cart, ledger, dailyBudget, profitGoal, manualDeals, exportedAt: new Date().toISOString() };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `amz-bot-backup-${todayStr()}.json`;
+  a.click();
+}
+
+function importBackupJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (Array.isArray(d.cart)) { cart = d.cart; setLS(LS.CART, cart); }
+      if (Array.isArray(d.ledger)) { ledger = d.ledger; setLS(LS.LEDGER, ledger); }
+      if (d.dailyBudget) { dailyBudget = Number(d.dailyBudget); setLS(LS.BUDGET, dailyBudget); }
+      if (d.profitGoal) { profitGoal = Number(d.profitGoal); setLS(LS.GOAL, profitGoal); }
+      if (Array.isArray(d.manualDeals)) { manualDeals = d.manualDeals; setLS(LS.MANUAL, manualDeals); }
+      updateCartBadge();
+      renderCartAndLedger();
+      renderDeals();
+      toast('Backup წარმატებით აღდგა!');
+    } catch { toast('არასწორი JSON ფაილი'); }
+  };
+  reader.readAsText(file);
+}
+
+// Analytics
+function setAnalyticsPeriod(p) {
+  analyticsPeriod = p;
+  document.querySelectorAll('#analytics-period-pills .pill').forEach(b => b.classList.toggle('active', b.dataset.period === p));
+  renderAnalytics();
+}
+
+function updateProfitGoal() {
+  profitGoal = Math.max(1, Number(document.getElementById('profit-goal-input').value || 150));
+  setLS(LS.GOAL, profitGoal);
+  renderAnalytics();
+}
+
+function filterLedgerByPeriod() {
+  const now = new Date();
+  const td = todayStr();
+  return ledger.filter(o => {
+    if (analyticsPeriod === 'all') return true;
+    if (analyticsPeriod === 'today') return o.date === td;
+    const diff = (now - new Date(o.date)) / 86400000;
+    if (analyticsPeriod === '7d') return diff <= 7;
+    if (analyticsPeriod === '30d') return diff <= 30;
+    return true;
+  });
+}
+
+function renderAnalytics() {
+  document.getElementById('profit-goal-input').value = profitGoal;
+  const fl = filterLedgerByPeriod();
+  const spend = fl.reduce((a, o) => a + Number(o.spend || 0), 0);
+  const profit = fl.reduce((a, o) => a + Number(o.profit || 0), 0);
+  const units = fl.reduce((a, o) => a + Number(o.qty || 0), 0);
+  const avgRoi = spend > 0 ? (profit / spend * 100) : 0;
+
+  document.getElementById('biz-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">ჯამური ინვესტიცია</div><div class="kpi-val">${fmt$(spend)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">მოსალ. სუფთა მოგება</div><div class="kpi-val text-green">${fmt$(profit)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">საშუალო ROI %</div><div class="kpi-val text-blue">${fmtPct(avgRoi)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">შეძენილი ერთეულები</div><div class="kpi-val">${units}</div></div>
+  `;
+
+  const todayProfit = ledger.filter(o => o.date === todayStr()).reduce((a, o) => a + Number(o.profit || 0), 0);
+  const goalPct = Math.min(100, (todayProfit / Math.max(1, profitGoal)) * 100);
+  document.getElementById('goal-prog-label').textContent = `${fmt$(todayProfit)} / ${fmt$(profitGoal)} (${goalPct.toFixed(0)}%)`;
+  document.getElementById('goal-prog-fill').style.width = goalPct + '%';
+
+  // SVG 1: Daily Spend vs Profit
+  const byDay = {};
+  fl.forEach(o => {
+    if (!byDay[o.date]) byDay[o.date] = { spend: 0, profit: 0 };
+    byDay[o.date].spend += Number(o.spend || 0);
+    byDay[o.date].profit += Number(o.profit || 0);
+  });
+  const days = Object.keys(byDay).sort().slice(-7);
+  const dailyChartEl = document.getElementById('chart-daily-svg');
+  if (!days.length) {
+    dailyChartEl.innerHTML = '<div class="text-muted" style="font-size:12px;">მონაცემები ჯერ არ არის</div>';
+  } else {
+    const maxVal = Math.max(10, ...days.map(d => Math.max(byDay[d].spend, byDay[d].profit)));
+    const w = 320, h = 150, bw = Math.floor((w - 20) / days.length);
+    const bars = days.map((d, i) => {
+      const x = 10 + i * bw;
+      const hs = Math.round((byDay[d].spend / maxVal) * 110);
+      const hp = Math.round((Math.max(0, byDay[d].profit) / maxVal) * 110);
+      const barW = Math.max(6, Math.floor(bw * 0.35));
+      return `
+        <rect x="${x}" y="${125 - hs}" width="${barW}" height="${hs}" fill="#3b82f6" rx="3"><title>${d} Spend: ${fmt$(byDay[d].spend)}</title></rect>
+        <rect x="${x + barW + 2}" y="${125 - hp}" width="${barW}" height="${hp}" fill="#22c55e" rx="3"><title>${d} Profit: ${fmt$(byDay[d].profit)}</title></rect>
+        <text x="${x + barW}" y="142" fill="#93a4bf" font-size="9" text-anchor="middle">${d.slice(5)}</text>
       `;
+    }).join('');
+    dailyChartEl.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%; height:150px;">${bars}</svg>
+      <div style="font-size:11px; color:var(--muted); display:flex; gap:12px;"><span><b style="color:var(--blue);">■</b> დანახარჯი</span><span><b style="color:var(--green);">■</b> მოგება</span></div>`;
+  }
 
-      document.getElementById('blockedStats').innerHTML = `
-        <span class="chip">Rejected Price: <b>${fmtNum(keepa.rejected_price)}</b></span>
-        <span class="chip">AMZ Seller: <b>${fmtNum(keepa.rejected_amz_seller)}</b></span>
-        <span class="chip">Slow Drops: <b>${fmtNum(keepa.rejected_slow)}</b></span>
-        <span class="chip">High Offers: <b>${fmtNum(keepa.rejected_offers)}</b></span>
-      `;
+  // SVG 2: Status Distribution
+  const stCounts = { Ordered: 0, Prep: 0, FBA: 0, Sold: 0 };
+  fl.forEach(o => { stCounts[o.status] = (stCounts[o.status] || 0) + Number(o.qty || 1); });
+  const totalSt = Object.values(stCounts).reduce((a, b) => a + b, 0);
+  const stColors = { Ordered: '#3b82f6', Prep: '#f59e0b', FBA: '#a855f7', Sold: '#22c55e' };
+  document.getElementById('chart-status-svg').innerHTML = totalSt ? `
+    <div style="display:flex; height:16px; border-radius:999px; overflow:hidden; margin:10px 0;">
+      ${Object.entries(stCounts).map(([k, v]) => `<div style="width:${(v/totalSt*100).toFixed(1)}%; background:${stColors[k]};"></div>`).join('')}
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; margin-top:10px;">
+      ${Object.entries(stCounts).map(([k, v]) => `<div><b style="color:${stColors[k]};">●</b> ${k}: <b>${v}</b> (${(v/totalSt*100).toFixed(0)}%)</div>`).join('')}
+    </div>
+  ` : '<div class="text-muted" style="font-size:12px;">მონაცემები ჯერ არ არის</div>';
 
-      const rules = data.rules || {};
-      document.getElementById('activeRules').innerHTML = `
-        <span class="chip">Min AMZ: <b>${fmtMoney(rules.min_amz)}</b></span>
-        <span class="chip">Min Net: <b>${fmtMoney(rules.min_net)}</b></span>
-        <span class="chip">Min ROI: <b>${rules.min_roi ?? '-'}%</b></span>
-        <span class="chip">Prep: <b>${fmtMoney(rules.prep_cost)}</b></span>
-        <span class="chip">UPS: <b>${fmtMoney(rules.ups_cost)}</b></span>
-        <span class="chip">Placement: <b>${fmtMoney(rules.placement_fee)}</b></span>
-      `;
+  // Top Stores by Profit
+  const storeProf = {};
+  fl.forEach(o => { storeProf[o.store] = (storeProf[o.store] || 0) + Number(o.profit || 0); });
+  const topStores = Object.entries(storeProf).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxStP = Math.max(1, ...topStores.map(x => x[1]));
+  document.getElementById('chart-top-stores').innerHTML = topStores.length ? topStores.map(([s, p]) => `
+    <div class="funnel-row">
+      <div class="funnel-head"><span>${esc(s)}</span><b class="text-green">${fmt$(p)}</b></div>
+      <div class="funnel-bar-bg"><div class="funnel-bar" style="width:${Math.max(2, p/maxStP*100)}%; background:var(--green);"></div></div>
+    </div>
+  `).join('') : '<div class="text-muted" style="font-size:12px;">მონაცემები ჯერ არ არის</div>';
 
-      const inboundSum = Number(rules.prep_cost || 0) + Number(rules.ups_cost || 0) + Number(rules.placement_fee || 0);
-      if (inboundSum > 0) {
-        document.getElementById('calcInbound').value = inboundSum.toFixed(2);
-        recalcFBA();
-      }
+  // Scanner Funnel
+  const st = dealsData.stats || {};
+  const kp = dealsData.keepa || {};
+  const scanned = Number(st.scanned || 0);
+  const funnelRows = [
+    ['დასკანერდა (Scanned)', st.scanned ?? 0, '#3b82f6'],
+    ['წესებით დაბლოკილი (Rule Blocked)', st.rule_blocked ?? 0, '#ef4444'],
+    ['AMZ ბრენდ/სელერ ბლოკი', st.amz_blocked ?? 0, '#f59e0b'],
+    ['Keepa-ზე გადამოწმებული', kp.queries ?? 0, '#a855f7'],
+    ['Watchlist', st.watchlist ?? 0, '#f59e0b'],
+    ['Green Passed', st.passed ?? 0, '#22c55e']
+  ];
+  const fMax = Math.max(1, scanned, ...funnelRows.map(r => Number(r[1])));
+  document.getElementById('scanner-funnel').innerHTML = funnelRows.map(([lbl, val, col]) => {
+    const pct = scanned > 0 ? ((Number(val) / scanned) * 100).toFixed(1) + '%' : '-';
+    const w = Math.min(100, (Number(val) / fMax) * 100);
+    return `
+      <div class="funnel-row">
+        <div class="funnel-head"><span>${lbl}</span><span><b>${val}</b> (${pct})</span></div>
+        <div class="funnel-bar-bg"><div class="funnel-bar" style="width:${w}%; background:${col};"></div></div>
+      </div>
+    `;
+  }).join('');
 
-      document.getElementById('countGreen').textContent = greenCount;
-      document.getElementById('countWatch').textContent = watchCount;
-      document.getElementById('countAll').textContent = greenCount + watchCount;
-    }
+  // Keepa Rejections & Tokens
+  const tLeft = kp.tokens_left ?? 0;
+  const tStart = kp.start_tokens ?? 0;
+  document.getElementById('keepa-tokens-badge').textContent = `Tokens: ${tLeft} / ${tStart}`;
+  const tPct = tStart > 0 ? Math.min(100, (tLeft / tStart) * 100) : 0;
+  document.getElementById('keepa-tokens-bar').innerHTML = `
+    <div style="font-size:11px; color:var(--muted); display:flex; justify-content:space-between;"><span>Keepa ტოკენების ბალანსი</span><span>${tPct.toFixed(0)}%</span></div>
+    <div class="prog-wrap"><div class="prog-fill" style="width:${tPct}%; background:var(--purple);"></div></div>
+  `;
+  const rejRows = [
+    ['Amazon ზის (AMZ Seller)', kp.rejected_amz_seller ?? 0, '#ef4444'],
+    ['ნელი ბრუნვა (Slow)', kp.rejected_slow ?? 0, '#f59e0b'],
+    ['კონკურენცია (Offers)', kp.rejected_offers ?? 0, '#3b82f6'],
+    ['ფასის ვარდნა (Price)', kp.rejected_price ?? 0, '#a855f7']
+  ];
+  const rMax = Math.max(1, ...rejRows.map(r => Number(r[1])));
+  document.getElementById('keepa-rejections').innerHTML = rejRows.map(([lbl, val, col]) => `
+    <div class="funnel-row">
+      <div class="funnel-head"><span>${lbl}</span><b>${val}</b></div>
+      <div class="funnel-bar-bg"><div class="funnel-bar" style="width:${(Number(val)/rMax*100)}%; background:${col};"></div></div>
+    </div>
+  `).join('');
 
-    function renderDeals() {
-      if (!appData) return;
-      const green = (appData.green_deals || []).map(d => ({ ...d, _group: 'green' }));
-      const watch = (appData.watch_deals || []).map(d => ({ ...d, _group: 'watch' }));
-      let list = currentTab === 'green' ? green : currentTab === 'watch' ? watch : [...green, ...watch];
+  // Live Deals Store Ranking
+  const all = getAllDeals();
+  const bestRoiDeal = all.reduce((best, d) => (!best || Number(d.roi||0) > Number(best.roi||0)) ? d : best, null);
+  const avgDrops = all.length ? all.reduce((a, d) => a + Number(d.drops30 || 0), 0) / all.length : 0;
+  const tiers = {};
+  all.forEach(d => { const t = d.fba_tier || 'Unknown'; tiers[t] = (tiers[t] || 0) + 1; });
+  document.getElementById('deals-stats-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">საუკეთესო ROI დილი</div><div class="kpi-val text-green">${bestRoiDeal ? fmtPct(bestRoiDeal.roi) : '-'}</div><div class="kpi-sub">${esc(bestRoiDeal?.asin || '')}</div></div>
+    <div class="kpi-card"><div class="kpi-label">საშუალო Drops / 30დღ</div><div class="kpi-val">${avgDrops.toFixed(1)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">FBA Tiers</div><div class="kpi-val" style="font-size:13px;">${Object.entries(tiers).map(([k,v])=>`${esc(k)}: ${v}`).join(' | ') || '-'}</div></div>
+  `;
 
-      dealIndexMap = {};
-      list.forEach((d, idx) => {
-        const key = `${d._group}_${idx}_${d.asin || idx}`;
-        d._key = key;
-        dealIndexMap[key] = d;
-      });
+  const byStore = {};
+  all.forEach(d => {
+    const s = d.store || 'Unknown';
+    if (!byStore[s]) byStore[s] = { count: 0, roi: 0, net: 0, drops: 0 };
+    byStore[s].count++;
+    byStore[s].roi += Number(d.roi || 0);
+    byStore[s].net += Number(d.net || 0);
+    byStore[s].drops += Number(d.drops30 || 0);
+  });
+  const sRows = Object.entries(byStore).sort((a, b) => b[1].count - a[1].count);
+  document.getElementById('store-ranking-tbody').innerHTML = sRows.length ? sRows.map(([s, v]) => `
+    <tr>
+      <td><b>${esc(s)}</b></td>
+      <td>${v.count}</td>
+      <td class="text-blue">${fmtPct(v.roi / v.count)}</td>
+      <td class="text-green">${fmt$(v.net / v.count)}</td>
+      <td>${(v.drops / v.count).toFixed(1)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">დილები არ არის</td></tr>`;
+}
 
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      if (q) {
-        list = list.filter(d =>
-          (d.title || '').toLowerCase().includes(q) ||
-          (d.amz_title || '').toLowerCase().includes(q) ||
-          (d.asin || '').toLowerCase().includes(q) ||
-          (d.store || '').toLowerCase().includes(q)
-        );
-      }
-
-      const sortBy = document.getElementById('sortSelect').value;
-      list.sort((a, b) => Number(b[sortBy] ?? -Infinity) - Number(a[sortBy] ?? -Infinity));
-
-      const container = document.getElementById('dealsContainer');
-      if (!list.length) {
-        container.innerHTML = `<div class="empty">დილები ვერ მოიძებნა / No matching deals found.</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map(d => {
-        const isGreen = d._group === 'green' || String(d.status).toUpperCase() === 'GREEN';
-        return `
-          <article class="deal-card ${isGreen ? 'green' : 'watch'}">
-            <div class="deal-top">
-              <div class="deal-badges">
-                <span class="badge ${isGreen ? 'badge-green' : 'badge-yellow'}">${esc(d.status || (isGreen ? 'GREEN' : 'WATCH'))}</span>
-                ${d.is_new ? '<span class="badge badge-blue">NEW</span>' : ''}
-                ${d.store ? `<span class="badge badge-muted">${esc(d.store)}</span>` : ''}
-                ${d.amz_seller ? '<span class="badge badge-red">AMZ Seller</span>' : ''}
-              </div>
-              <span class="badge badge-muted">Score: ${d.score ?? '-'}</span>
-            </div>
-
-            <h3 class="deal-title">${esc(d.title || 'Untitled Deal')}</h3>
-            ${d.amz_title ? `<div class="deal-amz-title">AMZ: ${esc(d.amz_title)}</div>` : ''}
-
-            <div class="metrics-grid">
-              <div class="metric"><span>Buy</span><strong>${fmtMoney(d.buy)}</strong></div>
-              <div class="metric"><span>Target / Now</span><strong>${fmtMoney(d.target_amz ?? d.now_price)}</strong></div>
-              <div class="metric"><span>Net</span><strong class="${Number(d.net) >= 0 ? 'text-green' : 'text-red'}">${fmtMoney(d.net)}</strong></div>
-              <div class="metric"><span>ROI</span><strong class="${Number(d.roi) >= 20 ? 'text-green' : 'text-yellow'}">${d.roi ?? '-'}%</strong></div>
-            </div>
-
-            <div class="deal-meta">
-              <span>ASIN: <b>${esc(d.asin || '-')}</b></span>
-              <span>90d Avg: <b>${fmtMoney(d.avg90_price)}</b></span>
-              <span>Drops30: <b>${d.drops30 ?? '-'}</b></span>
-              <span>Offers: <b>${d.offers ?? '-'}</b></span>
-              <span>FBA: <b>${fmtMoney(d.base_fba)}</b></span>
-              <span>Tier: <b>${esc(d.fba_tier || '-')}</b></span>
-              <span>Wt: <b>${d.weight_lb ?? '-'} lb</b></span>
-              <span>Qty: <b>${d.qty ?? 1}</b></span>
-            </div>
-
-            ${d.note ? `<div class="deal-note">📝 ${esc(d.note)}</div>` : ''}
-
-            <div class="deal-actions">
-              <button class="btn-sm btn-primary" onclick="loadIntoCalc('${esc(d._key)}')">🧮 კალკ.</button>
-              <button class="btn-sm btn-green" onclick="addToCart('${esc(d._key)}')">+ კალათაში</button>
-              ${d.asin ? `<button class="btn-sm" onclick="copyAsin('${esc(d.asin)}', this)">📋 ASIN</button>` : ''}
-              ${d.link ? `<a class="btn btn-sm" href="${esc(d.link)}" target="_blank" rel="noopener">Source ↗</a>` : ''}
-              ${d.amz_url ? `<a class="btn btn-sm" href="${esc(d.amz_url)}" target="_blank" rel="noopener">Amazon ↗</a>` : ''}
-              ${d.keepa_url ? `<a class="btn btn-sm" href="${esc(d.keepa_url)}" target="_blank" rel="noopener">Keepa ↗</a>` : ''}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    async function loadDeals() {
-      try {
-        const res = await fetch(`deals.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        appData = await res.json();
-        renderSummary(appData);
-        renderDeals();
-      } catch (err) {
-        document.getElementById('dealsContainer').innerHTML =
-          `<div class="empty">მონაცემების ჩატვირთვა ვერ მოხერხდა (deals.json): ${esc(err.message)}</div>`;
-      }
-    }
-
-    loadStorage();
-    renderCart();
-    recalcFBA();
-    loadDeals();
-  </script>
+// Init
+updateCartBadge();
+calcFBA();
+renderCartAndLedger();
+loadDeals();
+</script>
 </body>
 </html>
