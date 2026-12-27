@@ -20,12 +20,19 @@ BLOCKED_KEYWORDS = [
     "refurbished", "renewed", "used", "pre-owned", "without tags", "open box",
     "smartwatch", "smart watch", "lithium", "power bank", "rechargeable battery",
     "toaster oven", "air fryer", "microwave", "refrigerator", "mattress", "tv ",
-    "sunglasses", "t-shirt", "sneakers", "jeans", "hoodie"
+    "sunglasses", "t-shirt", "sneakers", "jeans", "hoodie", "shoes", "boots",
+    "jacket", "sweater", "pants", "shorts", "socks", "underwear", "bra ", "dress",
+    "cereal", "snack", "candy", "chocolate", "soda", "coffee", "tea ", "chips",
+    "cookies", "cracker", "oatmeal", "protein bar", "energy drink", "grocery",
+    "select stores", "select walmart", "select target", "in-store only",
+    "in store only", "pickup only", "ymmv", "gift card", "membership", "subscription",
+    "digital", "download", "ps5", "xbox", "nintendo", "laptop", "tablet", "iphone"
 ]
 
 ALLOWED_RETAIL_SIGNALS = [
     "walmart", "target", "home depot", "homedepot", "kohl", "lowe", "walgreens",
-    "cvs", "staples", "office depot", "macy", "best buy", "ace hardware"
+    "cvs", "staples", "office depot", "macy", "best buy", "ace hardware", "ulta",
+    "wayfair", "chewy", "petco", "petsmart", "menards", "tractor supply"
 ]
 
 
@@ -49,33 +56,47 @@ def is_blocked_title(title):
 
 def extract_price(text):
     matches = re.findall(r"\$([0-9]+(?:\.[0-9]{1,2})?)", text)
-    prices = [float(m) for m in matches if 1.50 <= float(m) <= 120.0]
+    prices = [float(m) for m in matches if 3.00 <= float(m) <= 45.0]
     return min(prices) if prices else None
 
 
-def fetch_rss_deals():
-    feeds = [
-        "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1",
-        "https://www.reddit.com/r/deals/.rss"
+def build_feed_urls():
+    sd = "https://" + "slickdeals.net/newsearch.php?"
+    dn = "https://" + "www.dealnews.com/"
+    rd = "https://" + "www.reddit.com/"
+    return [
+        sd + "mode=frontpage&searcharea=deals&searchin=first&rss=1",
+        sd + "mode=popdeals&searcharea=deals&searchin=first&rss=1",
+        sd + "q=walmart&searcharea=deals&searchin=first&rss=1",
+        sd + "q=target&searcharea=deals&searchin=first&rss=1",
+        sd + "q=homedepot&searcharea=deals&searchin=first&rss=1",
+        dn + "c196/Home-Garden/?rss=1",
+        rd + "r/deals/.rss"
     ]
-    candidates = []
-    headers = {"User-Agent": "Mozilla/5.0 (AMZ-Morning-Scanner/1.0)"}
 
-    for url in feeds:
+
+def fetch_rss_deals():
+    candidates = []
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
+    for url in build_feed_urls():
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 xml_data = resp.read()
             root = ET.fromstring(xml_data)
-            for item in root.findall(".//item") + root.findall(".//{http://www.w3.org/2005/Atom}entry"):
+            items = root.findall(".//item") + root.findall(".//{http://www.w3.org/2005/Atom}entry")
+            for item in items:
                 title_el = item.find("title")
                 if title_el is None:
                     title_el = item.find("{http://www.w3.org/2005/Atom}title")
                 link_el = item.find("link")
                 if link_el is None:
                     link_el = item.find("{http://www.w3.org/2005/Atom}link")
+                desc_el = item.find("description")
 
                 title = title_el.text.strip() if (title_el is not None and title_el.text) else ""
+                desc = desc_el.text.strip() if (desc_el is not None and desc_el.text) else ""
                 link = ""
                 if link_el is not None:
                     link = link_el.text.strip() if link_el.text else link_el.attrib.get("href", "")
@@ -87,8 +108,10 @@ def fetch_rss_deals():
                 if blocked:
                     continue
 
-                low_title = title.lower()
-                if not any(store in low_title for store in ALLOWED_RETAIL_SIGNALS):
+                combined_low = (title + " " + desc[:300]).lower()
+                if "in-store only" in combined_low or "pickup only" in combined_low:
+                    continue
+                if not any(store in combined_low for store in ALLOWED_RETAIL_SIGNALS):
                     continue
 
                 buy_price = extract_price(title)
@@ -99,7 +122,7 @@ def fetch_rss_deals():
                 net, roi, qty = calc_fba_metrics(buy_price, target_amz)
 
                 candidates.append({
-                    "title": title[:85],
+                    "title": title[:90],
                     "buy": buy_price,
                     "target_amz": target_amz,
                     "net": net,
@@ -113,9 +136,9 @@ def fetch_rss_deals():
     seen = set()
     unique = []
     for c in candidates:
-        key = c["title"][:40].lower()
-        if key not in seen:
-            seen.add(key)
+        clean_key = re.sub(r"[^a-z0-9]", "", c["title"].lower())[:35]
+        if clean_key not in seen:
+            seen.add(clean_key)
             unique.append(c)
     return unique[:10]
 
@@ -129,16 +152,17 @@ def save_csv_for_desktop_app(deals):
 
 
 def send_telegram_report(deals):
-    mode_label = "🟢 Keepa API Live" if KEEPA_KEY else "🟡 უფასო Pre-Launch რეჟიმი (Keepa-ს გარეშე)"
+    mode_label = "🟢 Keepa API Live" if KEEPA_KEY else "🟡 უფასო Pre-Launch v2 (7 არხი)"
     lines = [
-        "🌅 <b>AMZ დილის ავტო-სკანერი</b>",
+        "🌅 <b>AMZ დილის ავტო-სკანერი v2</b>",
         f"რეჟიმი: {mode_label}",
         f"ფილტრი: Amz &gt;= ${MIN_AMZ_PRICE:.0f} | მოგება &gt;= ${MIN_NET_PROFIT:.0f} | ROI &gt;= {MIN_ROI:.0f}%",
+        "🚫 ბლოკი: Grocery, In-Store Only, ტანსაცმელი, Bulky, ბატარეა",
         "──────────────────"
     ]
 
     if not deals:
-        lines.append("დღეს მკაცრ ფილტრში ახალი საცალო ფასდაკლება არ მოხვდა (ყველა Bulky/Private Label დაიბლოკა).")
+        lines.append("ამ წუთას მკაცრ ონლაინ-ფილტრში ახალი საცალო ფასდაკლება არ მოხვდა.")
     else:
         for idx, d in enumerate(deals, 1):
             safe_title = d["title"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -168,6 +192,7 @@ def send_telegram_report(deals):
 
 if __name__ == "__main__":
     found_deals = fetch_rss_deals()
+    print(f"Found {len(found_deals)} filtered deals")
     save_csv_for_desktop_app(found_deals)
     if BOT_TOKEN and CHAT_ID:
         send_telegram_report(found_deals)
