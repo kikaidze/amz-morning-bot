@@ -2,6 +2,7 @@ import os
 import csv
 import urllib.request
 import urllib.parse
+import urllib.error
 import xml.etree.ElementTree as ET
 import json
 import gzip
@@ -31,18 +32,15 @@ AMAZON_DEAL_SIGNALS = [
 
 # 2. კატეგორიის, გაბარიტების, სითხე/მინის, სეზონური, Hazmat/ბატარეის და მეორადი საქონლის ბლოკი
 BLOCKED_KEYWORDS = [
-    # მეორადი / ვიტრინის
     "refurbished", "renewed", "used", "pre-owned", "without tags", "open box", "scratch and dent",
     "blemished", "factory reconditioned", "reconditioned",
-    # ტანსაცმელი, ფეხსაცმელი, მოდა, ლიცენზირებული სპორტი
     "sunglasses", "t-shirt", "shirt", "sneakers", "jeans", "hoodie", "shoes", "boots", "sandals",
     "slippers", "crocs", "clog", "loafers", "heels", "jacket", "coat", "sweater", "pullover",
     "fleece", "cardigan", "pants", "trousers", "leggings", "joggers", "shorts", "socks",
     "underwear", "boxer", "briefs", "bra ", "bras ", "lingerie", "pajama", "robe", "dress",
     "skirt", "blouse", "jersey", "hat ", "cap ", "beanie", "gloves", "scarf", "belt", "wallet",
     "handbag", "purse", "backpack", "luggage", "suitcase", "watch", "jewelry", "necklace",
-    "bracelet", "earrings", "ring ", "nfl ", "nba ", "mlb ", "nhl ", "ncaa", "apparel",
-    # Hazmat, ბატარეა, ელექტრონიკა, აეროზოლი/აალებადი
+    "bracelet", "earrings", "ring ", "nfl ", "nba", "mlb", "nhl", "ncaa", "apparel",
     "smartwatch", "smart watch", "lithium", "power bank", "powerbank", "battery", "batteries",
     "rechargeable", "charger", "charging", "usb-c", "usb c", "power strip", "surge protector",
     "earbuds", "headphones", "headset", "speaker", "soundbar", "bluetooth", "router", "modem",
@@ -50,7 +48,6 @@ BLOCKED_KEYWORDS = [
     "macbook", "airpods", "galaxy", "pixel", "ps5", "ps4", "xbox", "nintendo", "switch",
     "video game", "digital", "download", "steam", "pcdd", "aerosol", "butane", "propane",
     "flammable", "bleach", "pesticide", "insecticide", "repellent", "sanitizer",
-    # საკვები, სასმელი, ბავშვის კვება/საფენები, წამლები/ვიტამინები, ცხოველის საკვები (Gated)
     "cereal", "snack", "candy", "chocolate", "soda", "coffee", "tea ", "chips", "cookies",
     "cracker", "oatmeal", "protein", "shake", "energy drink", "grocery", "mustard", "sauce",
     "ketchup", "mayo", "soup", "pasta", "rice", "nuts", "almond", "peanut", "jerky", "gum ",
@@ -58,7 +55,6 @@ BLOCKED_KEYWORDS = [
     "diaper", "diapers", "baby wipes", "infant", "formula", "bully stick", "bully sticks",
     "dog treat", "dog treats", "cat treat", "dog chew", "dog chews", "dog food", "cat food",
     "raw hide", "rawhide", "pizzle",
-    # მსხვრევადი მინა / კერამიკა და Bulky / მძიმე
     "borosilicate", "glass storage", "glass container", "glassware", "wine glass", "drinkware",
     "dinnerware", "stoneware", "porcelain", "ceramic mug", "mirror", "vase", "candle",
     "toaster", "air fryer", "microwave", "refrigerator", "fridge", "freezer", "washer", "dryer",
@@ -68,7 +64,6 @@ BLOCKED_KEYWORDS = [
     "pressure washer", "chainsaw", "leaf blower", "shop vac", "vacuum", "ladder", "wheelbarrow",
     "shelving", "blow mold", "inflatable", "tree ", "tv ", "television", "treadmill", "dumbbell",
     "kettlebell", "bike", "bicycle", "scooter", "stroller", "car seat", "litter-robot", "litter",
-    # სეზონური ნაშთები და In-Store / YMMV / Rebate ხაფანგები
     "christmas", "xmas", "ornament", "wreath", "holiday", "santa", "grinch", "advent",
     "stocking", "halloween", "easter", "valentine", "thanksgiving",
     "select stores", "select walmart", "select target", "in-store", "in store", "b&m",
@@ -79,40 +74,33 @@ BLOCKED_KEYWORDS = [
 
 # 3. 200+ მაღაზიების საკუთარი ექსკლუზიური (Store Brands) და მკაცრი Gated/IP Private Label ბრენდები
 BLOCKED_BRANDS = [
-    # Macy's Private/House Brands (Sedona და სხვ.)
     "sedona", "sedona kitchen", "tools of the trade", "cellar", "the cellar", "martha stewart",
     "hotel collection", "charter club", "style & co", "inc international", "alfani", "club room",
-    "karen scott", "jennifer Moore", "created for macy", "belgian", "culinary science",
-    # Best Buy
+    "karen scott", "jennifer moore", "created for macy", "belgian", "culinary science",
     "insignia", "rocketfish", "modal", "dynex", "platinum", "bella pro",
-    # Walmart
     "mainstays", "great value", "equate", "onn.", "onn ", "ozark trail", "hyper tough",
     "hart ", "pen+gear", "parent's choice", "ol' roy", "special kitty", "time and tru",
     "terra & sky", "wonder nation", "athletic works", "george ", "no boundaries", "scoop ",
     "free assembly", "better homes & gardens", "holiday time", "way to celebrate", "vibrant life",
     "thyme & table", "expert grill", "your zone", "protege", "tal ",
-    # Target
     "up & up", "good & gather", "market pantry", "threshold", "room essentials", "hearth & hand",
     "opalhouse", "project 62", "brightroom", "heyday", "cat & jack", "all in motion",
     "a new day", "universal thread", "wild fable", "goodfellow", "dealworthy", "mondo llama",
     "boots & barkley", "favorite day", "everspring", "smartly", "figmint", "casaluna", "embark",
-    # Home Depot & Lowe's
     "husky", "hdx", "defiant", "commercial electric", "hampton bay", "glacier bay", "vigoro",
     "ecosmart", "stylewell", "home decorators", "ryobi", "ridgid", "kobalt", "project source",
     "utilitech", "harbor breeze", "allen + roth", "reliabilt", "holiday living", "craftsman",
     "firm grip", "anvil", "feit electric",
-    # Kohl's, Staples, Walgreens/CVS, Petco/PetSmart, Bed/Home
     "sonoma", "croft & barrow", "apt. 9", "tek gear", "the big one", "food network", "lc lauren",
     "simply vera", "jumping beans", "nine west",
     "tru red", "nxt technologies", "perk ", "union & scale", "coastwide",
     "nice!", "walgreens", "cvs health", "beauty 360", "gold emblem", "kirkland", "member's mark",
     "top paw", "authority", "everyyay", "wholehearted", "arcadia trail", "you & me",
-    # მკაცრად Gated / IP Complaint / Private Label ბრენდები ახალ ანგარიშზე
-    "pampers", "huggies", "luv ", "luvs", "natural farm", "blue buffalo", "purina", "royal canin",
+    "pampers", "huggies", "luvs", "natural farm", "blue buffalo", "purina", "royal canin",
     "milwaukee", "dewalt", "makita", "bosch", "dyson", "shark", "ninja", "keurig", "vitamix",
     "kitchenaid", "cuisinart", "breville", "nespresso", "apple", "sony", "bose", "jbl",
     "beats", "garmin", "gopro", "canon", "nikon", "lego", "funko", "pokemon", "barbie",
-    "hot wheels", "NERF", "nerf", "hasbro", "mattel", "fisher-price", "melissa & doug",
+    "hot wheels", "nerf", "hasbro", "mattel", "fisher-price", "melissa & doug",
     "disney", "marvel", "star wars", "harry potter", "nike", "adidas", "puma",
     "reebok", "under armour", "new balance", "converse", "vans", "skechers", "levi", "dkny",
     "calvin klein", "tommy hilfiger", "ralph lauren", "michael kors", "coach", "oakley",
@@ -121,7 +109,7 @@ BLOCKED_BRANDS = [
     "neutrogena", "olaplex", "ordinary"
 ]
 
-# 4. რეალური საცალო მაღაზიების იდენტიფიკატორები (მოწმდება მკაცრად სათაურში ან ბმულში — არა ზოგად აღწერაში!)
+# 4. რეალური საცალო მაღაზიების იდენტიფიკატორები (მოწმდება მკაცრად სათაურში, URL-ში ან პირველ წინადადებაში)
 RETAIL_STORES = {
     "Walmart": ["walmart", "wm "],
     "Target": ["target"],
@@ -141,11 +129,9 @@ RETAIL_STORES = {
     "Ulta": ["ulta"],
     "Macy's": ["macy's", "macys"],
     "Wayfair": ["wayfair"],
-    "Blain's Farm & Fleet": ["blain's", "farm & fleet"],
-    "Fleet Farm": ["fleet farm"]
+    "Farm & Fleet": ["blain's", "farm & fleet", "fleet farm"]
 }
 
-# 5. დამწყებისთვის მეგობრული, მსუბუქი საოჯახო/სახარჯი ბრენდები და ტიპები (პრიორიტეტული ქულისთვის)
 FRIENDLY_SIGNALS = [
     "3m", "scotch", "command", "post-it", "oxo", "rubbermaid", "ziploc", "glad", "hefty",
     "swiffer", "febreze", "dawn", "cascade", "finish", "scrub daddy", "mr. clean", "method",
@@ -156,10 +142,14 @@ FRIENDLY_SIGNALS = [
     "locknlock", "chef'n", "farberware", "trudeau", "wilton", "nordic ware", "t-fal",
     "calphalon", "conair", "revlon", "remington", "oral-b", "waterpik", "gillette", "schick",
     "sally hansen", "kong", "nylabone", "chuckit", "furminator", "irwin", "channellock",
-    "klein", "gearwrench", "tekton", "bessey", "estwing", " Vaughan", "olfa", "x-acto",
+    "klein", "gearwrench", "tekton", "bessey", "estwing", "olfa", "x-acto",
     "filter", "refill", "replacement", "cartridge", "sponge", "pack", "organizer", "blade",
     "tape", "adhesive", "brush", "cloth", "microfiber"
 ]
+
+
+def html_escape(s):
+    return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def load_seen_history():
@@ -183,8 +173,6 @@ def save_seen_history(keys):
 
 
 def detect_retail_store(title_low, link_low, first_sentence_low):
-    """ამოწმებს, რომ აქცია ნამდვილად გარე საცალო ქსელშია და არა Amazon.com-ზე"""
-    # თუ სათაურში ან პირველივე წინადადებაში Amazon-ის აქციის სიგნალია — მკაცრი ბლოკი!
     check_zone = title_low + " " + first_sentence_low
     for amz_sig in AMAZON_DEAL_SIGNALS:
         if amz_sig in check_zone:
@@ -192,15 +180,13 @@ def detect_retail_store(title_low, link_low, first_sentence_low):
     if "amazon.com" in link_low or "amzn.to" in link_low:
         return None
 
-    # ჯერ სათაურში და URL-ის სლაგში ვეძებთ მაღაზიას
     primary_zone = title_low + " " + link_low
     for store_name, tokens in RETAIL_STORES.items():
         for tok in tokens:
             if tok in primary_zone:
                 return store_name
 
-    # თუ სათაურში არ ეწერა, ვამოწმებთ მხოლოდ პირველ 90 სიმბოლოს ("Walmart has...", "Target offers...")
-    lead = first_sentence_low[:95]
+    lead = first_sentence_low[:110]
     if "amazon" not in lead:
         for store_name, tokens in RETAIL_STORES.items():
             for tok in tokens:
@@ -221,19 +207,16 @@ def check_blocks(title_low, desc_low):
         if br in title_low:
             return True, f"brand:{br}"
 
-    # გაბარიტის ბლოკი (>= 15 დუიმი)
     inch_matches = re.findall(r'\b([1-9][0-9])\s*(?:in\b|inch|inches|")', title_low)
     for m in inch_matches:
         if int(m) >= 15:
             return True, f"{m}in-bulky"
 
-    # მძიმე წონის ბლოკი (>= 4 lb ან >= 40 oz სითხე)
     lb_matches = re.findall(r'\b([1-9][0-9]?)\s*(?:lb|lbs|pound|pounds)\b', title_low)
     for m in lb_matches:
         if int(m) >= 4:
             return True, f"{m}lb-heavy"
 
-    # მძიმე მრავალბოთლიანი სითხეების ბლოკი (მაგ: 3-Pack 16-Oz = 48 oz = 3+ lb სითხე)
     pack_m = re.search(r'\b([2-9]|1[0-9])\s*-\s*(?:pack|pk|ct|count)\b', title_low)
     oz_m = re.search(r'\b([1-9][0-9](?:\.[0-9])?)\s*-?\s*(?:fl\.?\s*oz|oz|ounce)\b', title_low)
     if pack_m and oz_m:
@@ -247,8 +230,6 @@ def check_blocks(title_low, desc_low):
 
 
 def extract_prices(title, desc):
-    """იღებს შესასყიდ ფასს და თუ მითითებულია ძველი/საცალო ფასი (Was/Reg/List $XX), ითვლის რეალურ ფასდაკლებას"""
-    # ამოვიღოთ "on $35+" ან "w/ $35" მიტანის ზღვარი, რომ ფასში არ აერიოს
     cleaned_title = re.sub(r"(?i)(?:on|over|w/|with|orders\s+of)\s*\$\s*35\+?", " ", title)
     t_matches = re.findall(r"\$([0-9]+(?:\.[0-9]{1,2})?)", cleaned_title)
     t_prices = [float(m) for m in t_matches if 3.50 <= float(m) <= MAX_BUY_PRICE]
@@ -257,7 +238,6 @@ def extract_prices(title, desc):
 
     buy_price = min(t_prices)
 
-    # ვეძებთ ძველ ფასს ("was $29.99", "reg. $34", "list $28", "($40 value)")
     ref_zone = title + " " + desc[:300]
     orig_matches = re.findall(r"(?i)(?:was|reg\.?|regular|originally|list|msrp|value)\s*:?\s*\$([0-9]+(?:\.[0-9]{1,2})?)", ref_zone)
     orig_prices = [float(x) for x in orig_matches if float(x) > buy_price * 1.35]
@@ -266,17 +246,16 @@ def extract_prices(title, desc):
 
 
 def estimate_weight_tier(title_low):
-    """სავარაუდო FBA ტარიფი წონის კატეგორიის მიხედვით (მცირე <1 lb vs სტანდარტული 1-2 lb)"""
     oz_m = re.search(r'\b([1-9][0-9]?)\s*-?\s*(?:oz|ounce)\b', title_low)
     if oz_m and int(oz_m.group(1)) >= 14:
         return 5.15, "1-2 lb სტანდარტული"
     if any(w in title_low for w in ["set", "3-pack", "4-pack", "6-pack", "kit", "chopper", "container"]):
         return 4.95, "1-1.5 lb სტანდარტული"
-    return 4.35, "<1 lb მსუბუქი"
+    return 4.35, "1 lb-მდე მსუბუქი"
 
 
 def calc_fba_metrics(buy_price, est_amz_price, base_fba=4.45):
-    fba_eff = base_fba * 1.035  # 2026 +3.5% FBA surcharge
+    fba_eff = base_fba * 1.035
     referral = est_amz_price * 0.15
     landed = buy_price + PREP_COST + UPS_COST
     net_profit = est_amz_price - referral - fba_eff - landed
@@ -334,7 +313,7 @@ def query_keepa_live(search_term):
             buy_box = current[18] if len(current) > 18 else -1
             sales_drops = stats.get("salesRankDrops30", 0)
             if amz_direct and amz_direct > 0:
-                continue  # Amazon.com თავად ზის ლისტინგზე -> გამოვტოვოთ
+                continue
             real_cents = buy_box if (buy_box and buy_box > 0) else new_3p
             if real_cents and real_cents >= int(MIN_AMZ_PRICE * 100):
                 return {
@@ -351,13 +330,13 @@ def build_feed_urls():
     sd = "https://" + "slickdeals.net/newsearch.php?"
     dn = "https://" + "www.dealnews.com/"
     hm = "https://" + "hip2save.com/"
-    kb = "https://" + "www.krazycouponlady.com/"
     return [
-        sd + "q=walmart+clearance+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=target+clearance+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=walgreens+OR+cvs+clearance+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=kohls+OR+staples+clearance+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=homedepot+OR+lowes+clearance+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=walmart+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=target+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=walgreens+OR+cvs+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=kohls+OR+staples+OR+officedepot+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=homedepot+OR+lowes+OR+menards+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=petsmart+OR+petco+OR+chewy+OR+ulta+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=filter+OR+refill+OR+cartridge+OR+replacement+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=3m+OR+scotch+OR+command+OR+oxo+OR+rubbermaid+OR+brita+OR+bissell+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=gillette+OR+oral-b+OR+swiffer+OR+scrub+OR+sharpie+OR+gorilla+-amazon&searcharea=deals&searchin=first&rss=1",
@@ -365,8 +344,7 @@ def build_feed_urls():
         sd + "mode=frontpage&searcharea=deals&searchin=first&rss=1",
         dn + "c196/Home-Garden/?rss=1",
         hm + "deals/walmart/feed/",
-        hm + "deals/target/feed/",
-        kb + "coupons-for/walmart/feed"
+        hm + "deals/target/feed/"
     ]
 
 
@@ -406,26 +384,23 @@ def fetch_rss_deals():
                 if link_el is not None:
                     link = link_el.text.strip() if link_el.text else link_el.attrib.get("href", "")
 
-                if not title:
+                if not title or not link.startswith("http"):
                     continue
 
                 title_low = title.lower()
                 desc_low = desc.lower()
                 link_low = link.lower()
 
-                # ნაბიჯი 1: მკაცრი საცალო მაღაზიის იდენტიფიკაცია (ბლოკავს Amazon.com-ის საკუთარ აქციებს!)
                 store_name = detect_retail_store(title_low, link_low, desc_low[:160])
                 if not store_name:
                     stats["amz_blocked"] += 1
                     continue
 
-                # ნაბიჯი 2: ბრენდების, კატეგორიების, სითხეებისა და გაბარიტების ფილტრი
                 blocked, _ = check_blocks(title_low, desc_low)
                 if blocked:
                     stats["rule_blocked"] += 1
                     continue
 
-                # ნაბიჯი 3: ფასისა და ძველი საცალო ფასის ამოღება
                 buy_price, orig_price = extract_prices(title, desc)
                 if buy_price is None:
                     continue
@@ -433,7 +408,6 @@ def fetch_rss_deals():
                 base_fba, weight_label = estimate_weight_tier(title_low)
                 clean_q = make_clean_amz_query(title)
                 amz_search_url = "https://www.amazon.com/s?k=" + urllib.parse.quote_plus(clean_q)
-                google_upc_url = "https://www.google.com/search?q=" + urllib.parse.quote_plus(clean_q + " amazon")
 
                 live_data = query_keepa_live(clean_q) if KEEPA_KEY else None
                 if KEEPA_KEY and not live_data:
@@ -450,7 +424,6 @@ def fetch_rss_deals():
                     amz_price = max(MIN_AMZ_PRICE, round((landed + fba_eff + req_profit) / 0.85, 2))
                     asin = "CHECK"
 
-                # თუ ძველი საცალო ფასი ცნობილია და ისიც კი საჭირო Amazon ფასზე ბევრად დაბალია -> ხაფანგია, ვყრით!
                 if orig_price and orig_price < (amz_price * 0.82):
                     stats["rule_blocked"] += 1
                     continue
@@ -479,13 +452,11 @@ def fetch_rss_deals():
                     "qty": qty,
                     "link": link,
                     "amz_url": amz_search_url,
-                    "g_url": google_upc_url,
                     "score": prio
                 })
         except Exception as e:
             print(f"Feed warning: {e}")
 
-    # ჯერ ახალი (უნიკალური) კანდიდატები მაღალი ქულით, შემდეგ უკვე ნანახი აქტიური კანდიდატები
     candidates.sort(key=lambda x: (1 if x["is_new"] else 0, x["score"]), reverse=True)
 
     seen_now = set()
@@ -515,24 +486,27 @@ def save_csv_for_desktop_app(deals):
 def send_telegram_report(deals, stats):
     mode_label = "🟢 Keepa API Live" if KEEPA_KEY else "🟡 Smart Pre-Launch v4 Ultra (14 არხი)"
     price_col_label = "Amz ფასი" if KEEPA_KEY else "საჭირო Amz"
+    filtered_count = max(0, stats["scanned"] - stats["passed"])
     lines = [
         "🌅 <b>AMZ დილის ავტო-სკანერი v4 Ultra</b>",
-        f"რეჟიმი: {mode_label}",
-        f"📊 სკანირდა: <code>{stats['scanned']}</code> პოსტი | გაიცხრილა: <code>{stats['scanned'] - stats['passed']}</code> ხაფანგი",
-        "🛡️ <b>ახალი დაცვა:</b> დაბლოკილია Amazon-ის საკუთარი აქციები, Macy's/Store ბრენდები (Sedona/Insignia), მძიმე სითხეები (&gt;=36oz), მინა &amp; Pampers",
+        f"რეჟიმი: {html_escape(mode_label)}",
+        f"📊 სკანირდა: <code>{stats['scanned']}</code> პოსტი | დაიბლოკა: <code>{filtered_count}</code> ხაფანგი",
+        "🛡️ <b>აქტიური ფარი:</b> დაბლოკილია Amazon-ის შიდა აქციები, Macy's/Store ბრენდები (Sedona/Insignia), მძიმე სითხეები (36oz+), მინა და Pampers",
         "──────────────────"
     ]
 
     if not deals:
         lines.append(
-            "📭 ამ საათში ყველა Amazon-ის შიდა აქცია და მაღაზიის კერძო ბრენდი დაიბლოკა — "
-            "სუფთა საცალო არბიტრაჟის ახალი პოზიცია მომდევნო სკანირებაზე დაემატება."
+            "📭 ამ საათში ყველა Amazon-ის შიდა აქცია და მაღაზიის კერძო ბრენდი გაიცხრილა — "
+            "სუფთა საცალო არბიტრაჟის ახალი პოზიცია მომდევნო სკანირებაზე (08:00 / 14:30) დაემატება."
         )
     else:
         for idx, d in enumerate(deals, 1):
-            safe_title = d["title"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            safe_link = d["link"].replace("&", "&amp;")
-            safe_amz = d["amz_url"].replace("&", "&amp;")
+            safe_store = html_escape(d["store"])
+            safe_title = html_escape(d["title"])
+            safe_tier = html_escape(d["fba_tier"])
+            safe_link = html_escape(d["link"])
+            safe_amz = html_escape(d["amz_url"])
             new_badge = "🆕 " if d["is_new"] else ""
             orig_badge = ""
             if d["orig"]:
@@ -540,13 +514,13 @@ def send_telegram_report(deals, stats):
                 orig_badge = f" (ძველი: ${d['orig']:.2f}, -{off_pct}%)"
 
             lines.append(
-                f"<b>{idx}. {new_badge}[{d['store']}] {safe_title}</b>\n"
-                f"🛒 ყიდვა: <code>${d['buy']:.2f}</code>{orig_badge} | 🎯 {price_col_label}: <code>${d['target_amz']:.2f}+</code>\n"
-                f"💵 მოგება: <code>${d['net']:.2f}</code> (<code>{d['roi']}%</code> ROI) | ⚖️ <i>{d['fba_tier']}</i> | 📦 <code>{d['qty']} ც</code>\n"
-                f"🔗 <a href=\"{safe_link}\">{d['store']}-ის აქცია</a>  |  🔎 <a href=\"{safe_amz}\">Amazon-ზე შემოწმება</a>\n"
+                f"<b>{idx}. {new_badge}[{safe_store}] {safe_title}</b>\n"
+                f"🛒 ყიდვა: <code>${d['buy']:.2f}</code>{html_escape(orig_badge)} | 🎯 {price_col_label}: <code>${d['target_amz']:.2f}+</code>\n"
+                f"💵 მოგება: <code>${d['net']:.2f}</code> (<code>{d['roi']}%</code> ROI) | ⚖️ <i>{safe_tier}</i> | 📦 <code>{d['qty']} ც</code>\n"
+                f"🔗 <a href=\"{safe_link}\">{safe_store}-ის აქცია</a>  |  🔎 <a href=\"{safe_amz}\">Amazon-ზე შემოწმება</a>\n"
             )
 
-    lines.append("✅ <i>3-წამიანი ტესტი: Amazon-ის ფასი >= საჭირო Amz და Sold by არ არის Amazon.com.</i>")
+    lines.append("✅ <i>3-წამიანი ტესტი: Amazon-ის ფასი &gt;= საჭირო Amz და Sold by არ არის Amazon.com.</i>")
     text = "\n".join(lines)
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
@@ -557,14 +531,19 @@ def send_telegram_report(deals, stats):
         "disable_web_page_preview": "true"
     }).encode("utf-8")
 
-    req = urllib.request.Request(url, data=payload)
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        print("Telegram status:", resp.status)
+    try:
+        req = urllib.request.Request(url, data=payload)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print("Telegram status:", resp.status)
+    except urllib.error.HTTPError as err:
+        err_body = err.read().decode("utf-8", errors="replace")
+        print("Telegram HTTPError:", err.code, err_body)
+        raise
 
 
 if __name__ == "__main__":
     found_deals, scan_stats = fetch_rss_deals()
-    print(f"Scanned {scan_stats['scanned']} -> Passed {len(found_deals)} v4 deals")
+    print(f"Scanned {scan_stats['scanned']} -> Passed {len(found_deals)} v4.1 deals")
     save_csv_for_desktop_app(found_deals)
     if BOT_TOKEN and CHAT_ID:
         send_telegram_report(found_deals, scan_stats)
