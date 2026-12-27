@@ -1,77 +1,101 @@
-import os
-import sys
+import csv
+import gzip
+import html
 import json
+import os
 import re
 import time
-import csv
-import datetime
-import types
-import urllib.request as _ur
-import urllib.parse as _up
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
-
-
-class _Resp:
-    def __init__(self, code, content):
-        self.status_code = code
-        self.content = content
-        self.text = content.decode("utf-8", "replace")
-
-    def json(self):
-        return json.loads(self.text)
-
-
-def _req(method, url, headers=None, params=None, json_body=None, timeout=20):
-    if params:
-        url += ("&" if "?" in url else "?") + _up.urlencode(params)
-    data = json.dumps(json_body).encode("utf-8") if json_body is not None else None
-    hdrs = dict(headers or {})
-    if json_body is not None:
-        hdrs.setdefault("Content-Type", "application/json")
-    req = _ur.Request(url, data=data, headers=hdrs, method=method)
-    with _ur.urlopen(req, timeout=timeout) as r:
-        return _Resp(r.status, r.read())
-
-
-requests = types.SimpleNamespace(
-    get=lambda url, **kw: _req("GET", url, headers=kw.get("headers"), params=kw.get("params"), timeout=kw.get("timeout", 20)),
-    post=lambda url, **kw: _req("POST", url, headers=kw.get("headers"), params=kw.get("params"), json_body=kw.get("json"), timeout=kw.get("timeout", 20)),
-)
+from datetime import datetime, timezone
 
 KEEPA_KEY = os.environ.get("KEEPA_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/rss+xml, application/xml, text/xml, */*;q=0.8",
-}
-
-FEED_SPECS = [
-    ("Slickdeals Frontpage", "slickdeals.net", "/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1"),
-    ("Slickdeals Popular", "slickdeals.net", "/newsearch.php?mode=popdeals&searcharea=deals&searchin=first&rss=1"),
-    ("Slickdeals Hot Deals", "slickdeals.net", "/newsearch.php?src=SearchBarV2&q=&searcharea=deals&searchin=first&rss=1"),
-    ("DealNews Main", "www.dealnews.com", "/?rss=1"),
-    ("DealNews Home", "www.dealnews.com", "/c142/Home-Garden/?rss=1"),
-    ("DealNews Health", "www.dealnews.com", "/c196/Health-Beauty/?rss=1"),
-    ("DealNews Tech", "www.dealnews.com", "/c142/Electronics/?rss=1"),
-    ("BensBargains", "bensbargains.com", "/feed/"),
+RSS_FEEDS = [
+    ("Slickdeals", "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1"),
+    ("DealNews", "https://www.dealnews.com/?rss=1"),
 ]
 
-RSS_FEEDS = [(name, f"https://{host}{path}") for name, host, path in FEED_SPECS]
+OA_BRANDS = [
+    "CeraVe", "Neutrogena", "La Roche-Posay", "Cetaphil", "Aveeno", "Eucerin",
+    "Olay", "Garnier", "Maybelline", "Revlon", "Burt's Bees", "Oral-B",
+    "Crest", "Colgate", "Gillette", "Dove", "Nivea", "Degree",
+    "Tide", "Gain", "Cascade", "Dawn", "Lysol", "Clorox",
+    "Swiffer", "Ziploc", "Reynolds", "Rubbermaid", "Pyrex", "OXO",
+    "Thermos", "Contigo", "Sharpie", "Expo", "Paper Mate", "Pilot",
+    "Scotch", "Command", "Gorilla", "WD-40", "Duracell", "Energizer",
+    "Anker", "Logitech", "SanDisk", "JBL", "Purina", "Greenies",
+    "Arm & Hammer", "Tylenol", "Advil", "Zyrtec", "Claritin", "Liquid I.V.",
+]
 
-IP_RISK_BRANDS = {
-    "apple", "nike", "lego", "sony", "nintendo", "dyson", "bose", "beats",
-    "samsung", "canon", "nikon", "gopro", "rolex", "gucci", "prada", "chanel",
-    "louis vuitton", "ray-ban", "oakley", "yeti", "patagonia", "north face",
-    "lululemon", "dewalt", "milwaukee", "makita", "weber", "kitchenaid",
-    "vitamix", "keurig", "nespresso", "microsoft", "xbox", "playstation",
+KNOWN_BRANDS = {b.lower() for b in OA_BRANDS} | {
+    "sony", "bose", "apple", "samsung", "lg", "ninja", "kitchenaid", "cuisinart",
+    "instant pot", "keurig", "nespresso", "vitamix", "dyson", "shark", "irobot",
+    "dewalt", "makita", "milwaukee", "bosch", "ryobi", "craftsman", "stanley",
+    "yeti", "hydro flask", "lego", "hasbro", "mattel", "fisher-price", "nerf",
+    "nike", "adidas", "under armour", "columbia", "north face", "carhartt",
+    "phillips", "philips", "braun", "waterpik", "fitbit", "garmin", "roborock",
 }
+
+IP_BRANDS = {
+    "apple", "beats", "bose", "sony", "nike", "adidas", "gucci", "rolex",
+    "louis vuitton", "chanel", "dyson", "vitamix", "keurig", "nespresso",
+    "microsoft", "xbox", "playstation", "nintendo", "gopro", "patagonia",
+}
+
+HAZMAT_WORDS = [
+    "lithium", "battery", "batteries", "aerosol", "flammable", "spray",
+    "compressed gas", "propane", "butane", "perfume", "cologne", "nail polish",
+    "acetone", "bleach", "ammonia", "acid", "pesticide", "fertilizer",
+    "alcohol", "hand sanitizer", "lighter", "matches", "fireworks",
+]
 
 EXCLUDED_KEYWORDS = [
     "gift card", "egift", "digital code", "subscription", "membership",
     "streaming", "airline", "hotel", "flight", "voucher", "freebie",
+    "refurbished", "renewed", "used", "open box", "pre-owned",
 ]
+
+
+def http_get_raw(url, timeout=20):
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (compatible; AMZMorningBot/2.0)",
+            "Accept-Encoding": "gzip",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read()
+        if raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
+        return raw
+
+
+def http_get_json(url, timeout=20):
+    try:
+        raw = http_get_raw(url, timeout=timeout)
+        return json.loads(raw.decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as e:
+        print(f"HTTP {e.code} on {url.split('?')[0]}: {e.reason}")
+        return None
+    except Exception as e:
+        print(f"Request error on {url.split('?')[0]}: {e}")
+        return None
+
+
+def get_tokens_left():
+    if not KEEPA_KEY:
+        return None
+    url = f"https://api.keepa.com/token?key={KEEPA_KEY}"
+    data = http_get_json(url, timeout=15)
+    if isinstance(data, dict):
+        return data.get("tokensLeft")
+    return None
 
 
 def detect_pack_qty(title):
@@ -95,20 +119,6 @@ def detect_pack_qty(title):
     return 1
 
 
-def is_oversize_liquid(title, sell_price, fba_fee, max_buy_unit, weight_kg=0.5):
-    t = str(title or "").lower()
-    if sell_price > 0 and fba_fee > sell_price * 0.38:
-        return True
-    if max_buy_unit is not None and max_buy_unit < 3.0:
-        return True
-    if weight_kg > 3.5:
-        return True
-    m_oz = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\b", t)
-    if m_oz and float(m_oz.group(1)) >= 100:
-        return True
-    return False
-
-
 def extract_price(text):
     if not text:
         return None
@@ -126,312 +136,387 @@ def extract_price(text):
 def extract_asin(text):
     if not text:
         return None
-    m = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", str(text))
+    m = re.search(r"\b(B0[A-Z0-9]{8})\b", str(text))
     return m.group(1) if m else None
 
 
+def has_brand_or_model(title):
+    t = str(title or "").lower()
+    if any(b in t for b in KNOWN_BRANDS):
+        return True
+    if re.search(r"\b[a-z]{1,4}\d{2,5}[a-z0-9\-]*\b", t):
+        return True
+    return False
+
+
 def clean_search_term(title):
-    t = re.sub(r"\$\d+(?:,\d{3})*(?:\.\d{2})?", "", str(title or ""))
-    t = re.sub(r"\b(free shipping|w/|coupon|off|save \d+%?|deal|hot)\b", "", t, flags=re.IGNORECASE)
-    t = re.sub(r"[^a-zA-Z0-9\s\-]", " ", t)
+    t = html.unescape(str(title or ""))
+    t = re.sub(r"\$\d[\d,\.]*", " ", t)
+    t = re.sub(r"\[[^\]]*\]|\([^\)]*\)", " ", t)
+    t = re.sub(r"[^a-zA-Z0-9\s\-']", " ", t)
     words = [w for w in t.split() if len(w) > 1]
     return " ".join(words[:7])
 
 
-def fetch_rss_deals():
-    deals = []
-    seen_links = set()
-    for name, url in RSS_FEEDS:
-        try:
-            resp = requests.get(url, headers=HEADERS, timeout=20)
-            if resp.status_code != 200 or not resp.text:
-                continue
-            root = ET.fromstring(resp.content)
-            items = root.findall(".//item")
-            if not items:
-                items = root.findall(".//{http://www.w3.org/2005/Atom}entry")
-            for item in items:
-                title_el = item.find("title")
-                if title_el is None:
-                    title_el = item.find("{http://www.w3.org/2005/Atom}title")
-                link_el = item.find("link")
-                if link_el is None:
-                    link_el = item.find("{http://www.w3.org/2005/Atom}link")
-                desc_el = item.find("description")
-                if desc_el is None:
-                    desc_el = item.find("{http://www.w3.org/2005/Atom}summary")
-
-                title = (title_el.text or "").strip() if title_el is not None else ""
-                link = ""
-                if link_el is not None:
-                    link = (link_el.text or link_el.attrib.get("href") or "").strip()
-                desc = (desc_el.text or "").strip() if desc_el is not None else ""
-
-                if not title or not link or link in seen_links:
-                    continue
-                seen_links.add(link)
-                price = extract_price(title) or extract_price(desc)
-                asin = extract_asin(link) or extract_asin(desc)
-                deals.append({
-                    "source": name,
-                    "title": title,
-                    "url": link,
-                    "buy_price": price,
-                    "asin": asin,
-                })
-        except Exception as e:
-            print(f"RSS error {name}: {e}")
-    return deals
+def is_ip_brand(brand, title):
+    b = str(brand or "").lower()
+    t = str(title or "").lower()
+    return any(ip in b or ip in t for ip in IP_BRANDS)
 
 
-def keepa_get_products(asins):
-    if not KEEPA_KEY or not asins:
-        return [], None
-    url = "https://api.keepa.com/product"
-    params = {
-        "key": KEEPA_KEY,
-        "domain": 1,
-        "asin": ",".join(asins[:50]),
-        "stats": 90,
-        "buybox": 1,
-    }
-    try:
-        r = requests.get(url, params=params, timeout=30)
-        if r.status_code == 200:
-            data = r.json()
-            return data.get("products", []), data.get("tokensLeft")
-    except Exception as e:
-        print(f"Keepa product error: {e}")
-    return [], None
+def is_hazmat(title, product=None):
+    t = str(title or "").lower()
+    if any(w in t for w in HAZMAT_WORDS):
+        return True
+    if product and product.get("isHazmat"):
+        return True
+    return False
 
 
-def keepa_search_asin(term):
-    if not KEEPA_KEY or not term:
-        return None
-    try:
-        r = requests.get(
-            "https://api.keepa.com/search",
-            params={"key": KEEPA_KEY, "domain": 1, "type": "product", "term": term},
-            timeout=20,
-        )
-        if r.status_code == 200:
-            prods = r.json().get("products", [])
-            if prods:
-                return prods[0].get("asin")
-    except Exception:
-        pass
-    return None
+def is_oversize_liquid(title, sell_price, fba_fee, max_buy_unit, weight_kg=0.5):
+    t = str(title or "").lower()
+    if sell_price > 0 and fba_fee > sell_price * 0.38:
+        return True
+    if max_buy_unit is not None and max_buy_unit < 3.0:
+        return True
+    if weight_kg and weight_kg > 3.5:
+        return True
+    m_oz = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\b", t)
+    if m_oz and float(m_oz.group(1)) >= 100:
+        return True
+    return False
 
 
 def parse_keepa_product(p):
-    asin = p.get("asin", "")
-    title = p.get("title") or ""
-    brand = p.get("brand") or ""
+    if not isinstance(p, dict) or not p.get("asin"):
+        return None
     stats = p.get("stats") or {}
-    cur = stats.get("current") or []
+    curr = stats.get("current") or []
+    avg90 = stats.get("avg90") or []
 
-    def cents_to_usd(idx):
-        if idx < len(cur) and cur[idx] and cur[idx] > 0:
-            return round(cur[idx] / 100.0, 2)
+    def cents_to_usd(val):
+        if val is None or val <= 0:
+            return None
+        return round(val / 100.0, 2)
+
+    amz_curr = cents_to_usd(curr[0] if len(curr) > 0 else None)
+    new_curr = cents_to_usd(curr[1] if len(curr) > 1 else None)
+    buybox_curr = cents_to_usd(curr[18] if len(curr) > 18 else None)
+    new_avg90 = cents_to_usd(avg90[1] if len(avg90) > 1 else None)
+    buybox_avg90 = cents_to_usd(avg90[18] if len(avg90) > 18 else None)
+
+    sell = buybox_curr or new_curr or buybox_avg90 or new_avg90 or amz_curr
+    if not sell or sell <= 0:
         return None
 
-    sell = cents_to_usd(18) or cents_to_usd(1) or cents_to_usd(0) or 0.0
-    if sell <= 0:
-        avg90 = stats.get("avg90") or []
-        if len(avg90) > 1 and avg90[1] and avg90[1] > 0:
-            sell = round(avg90[1] / 100.0, 2)
-
     bsr = None
-    if len(cur) > 3 and cur[3] and cur[3] > 0:
-        bsr = int(cur[3])
+    if len(curr) > 3 and curr[3] and curr[3] > 0:
+        bsr = int(curr[3])
+    elif len(avg90) > 3 and avg90[3] and avg90[3] > 0:
+        bsr = int(avg90[3])
 
-    fba_obj = p.get("fbaFees") or {}
-    pick_pack = (fba_obj.get("pickAndPackFee") or 0) / 100.0
-    ref_fee = round(sell * 0.15, 2) if sell > 0 else 0.0
-    fba_fee = round(pick_pack + ref_fee, 2) if pick_pack > 0 else round(sell * 0.15 + 4.5, 2)
+    drops30 = int(stats.get("salesRankDrops30") or 0)
+    offers = int(stats.get("totalOfferCount") or (curr[11] if len(curr) > 11 and curr[11] and curr[11] > 0 else 0) or 0)
+    amz_seller = bool(amz_curr is not None and amz_curr > 0)
 
-    pkg_weight_g = p.get("packageWeight") or 0
-    weight_kg = round(pkg_weight_g / 1000.0, 2) if pkg_weight_g and pkg_weight_g > 0 else 0.5
+    fba_fees = p.get("fbaFees") or {}
+    pick_pack = fba_fees.get("pickAndPackFee")
+    if pick_pack and pick_pack > 0:
+        base_fba = round(pick_pack / 100.0, 2)
+    else:
+        base_fba = round(max(3.22, min(14.0, sell * 0.22)), 2)
 
-    imgs = (p.get("imagesCSV") or "").split(",")
+    weight_g = p.get("packageWeight") or p.get("itemWeight") or 450
+    weight_kg = round(max(0.1, weight_g / 1000.0), 2) if weight_g > 0 else 0.45
+
+    imgs = str(p.get("imagesCSV") or "").split(",")
     img_url = f"https://images-na.ssl-images-amazon.com/images/I/{imgs[0]}" if imgs and imgs[0] else ""
 
     return {
-        "asin": asin,
-        "amz_title": title,
-        "brand": brand,
-        "sell_price": sell,
-        "fba_fee": fba_fee,
+        "asin": p.get("asin"),
+        "title": p.get("title") or "",
+        "brand": p.get("brand") or "",
+        "sell": sell,
+        "base_fba": base_fba,
+        "bsr": bsr or 999999,
+        "drops30": drops30,
+        "offers": offers,
+        "amz_seller": amz_seller,
         "weight_kg": weight_kg,
-        "bsr": bsr or 0,
+        "pack_qty": max(1, int(p.get("packageQuantity") or detect_pack_qty(p.get("title") or ""))),
         "image": img_url,
-        "pack_qty": detect_pack_qty(title),
     }
 
 
-def fetch_reverse_leads(blocked_reasons):
-    if not KEEPA_KEY:
-        return []
-    categories = [1055398, 1064954, 228013, 3760911, 3375251, 165793011, 2619533011]
-    candidate_asins = []
-    for cat in categories:
-        if len(candidate_asins) >= 45:
-            break
+def keepa_search(term, tokens_left):
+    if not KEEPA_KEY or not term:
+        return [], tokens_left
+    url = (
+        f"https://api.keepa.com/search?key={KEEPA_KEY}"
+        f"&domain=1&type=product&term={urllib.parse.quote(term)}&stats=90"
+    )
+    res = http_get_json(url, timeout=25)
+    if not isinstance(res, dict):
+        return [], tokens_left
+    tokens_left = res.get("tokensLeft", tokens_left)
+    return res.get("products") or [], tokens_left
+
+
+def keepa_product(asin, tokens_left):
+    if not KEEPA_KEY or not asin:
+        return None, tokens_left
+    url = f"https://api.keepa.com/product?key={KEEPA_KEY}&domain=1&asin={asin}&stats=90"
+    res = http_get_json(url, timeout=20)
+    if not isinstance(res, dict):
+        return None, tokens_left
+    tokens_left = res.get("tokensLeft", tokens_left)
+    prods = res.get("products") or []
+    return (prods[0] if prods else None), tokens_left
+
+
+def fetch_rss_items():
+    items = []
+    for source, url in RSS_FEEDS:
         try:
-            r = requests.get(
-                "https://api.keepa.com/bestsellers",
-                params={"key": KEEPA_KEY, "domain": 1, "category": cat, "range": 0},
-                timeout=20,
-            )
-            if r.status_code == 200:
-                best = r.json().get("bestSellersList", {}).get("asinList", [])
-                candidate_asins.extend(best[15:25])
+            raw = http_get_raw(url, timeout=15)
+            root = ET.fromstring(raw)
+            for node in root.findall(".//item")[:35]:
+                title = (node.findtext("title") or "").strip()
+                link = (node.findtext("link") or "").strip()
+                desc = (node.findtext("description") or "").strip()
+                if not title:
+                    continue
+                items.append({
+                    "source": source,
+                    "title": html.unescape(title),
+                    "link": link,
+                    "desc": html.unescape(desc),
+                })
         except Exception as e:
-            print(f"Bestsellers error {cat}: {e}")
+            print(f"RSS error ({source}): {e}")
+    return items
 
-    seen = set()
-    uniq_asins = []
-    for a in candidate_asins:
-        if a not in seen:
-            seen.add(a)
-            uniq_asins.append(a)
 
+def fetch_reverse_leads(tokens_left, blocked):
     leads = []
-    for i in range(0, len(uniq_asins), 25):
-        if len(leads) >= 20:
+    seen_asins = set()
+    day_idx = datetime.now(timezone.utc).timetuple().tm_yday
+    start = (day_idx * 7) % len(OA_BRANDS)
+    rotated = OA_BRANDS[start:] + OA_BRANDS[:start]
+    brands_to_check = rotated[:7]
+    brands_checked = 0
+
+    for brand in brands_to_check:
+        if tokens_left is not None and tokens_left < 60:
+            print(f"Stopping Reverse Leads early: tokens_left={tokens_left}")
             break
-        prods, _ = keepa_get_products(uniq_asins[i:i + 25])
-        for p in prods:
-            info = parse_keepa_product(p)
-            sell = info["sell_price"]
-            if sell < 16.0 or sell > 150.0:
+        products, tokens_left = keepa_search(brand, tokens_left)
+        brands_checked += 1
+        for p in products:
+            kp = parse_keepa_product(p)
+            if not kp or kp["asin"] in seen_asins:
                 continue
-            brand_l = info["brand"].lower()
-            if any(b in brand_l for b in IP_RISK_BRANDS):
-                blocked_reasons["ip_risk"] += 1
+            sell = kp["sell"]
+            base_fba = kp["base_fba"]
+            if not (20.0 <= sell <= 115.0):
                 continue
-            ship_cost = round(info["weight_kg"] * 9.0, 2)
-            max_buy_unit = round(sell - info["fba_fee"] - ship_cost - max(3.0, sell * 0.15), 2)
-            if is_oversize_liquid(info["amz_title"], sell, info["fba_fee"], max_buy_unit, info["weight_kg"]):
-                blocked_reasons["oversize_liquid"] += 1
+            if base_fba > sell * 0.38:
                 continue
+            if kp["amz_seller"]:
+                continue
+            if not (3 <= kp["offers"] <= 26):
+                continue
+            if kp["drops30"] < 15:
+                continue
+            if is_ip_brand(kp["brand"], kp["title"]):
+                blocked["ip"] += 1
+                continue
+            if is_hazmat(kp["title"], p):
+                blocked["hazmat"] += 1
+                continue
+
+            referral = sell * 0.15
+            prep_ship = 1.50
+            min_profit = max(3.0, sell * 0.12)
+            max_buy_unit = round(sell - referral - base_fba - prep_ship - min_profit, 2)
+            if max_buy_unit < 3.50:
+                continue
+            if is_oversize_liquid(kp["title"], sell, base_fba, max_buy_unit, kp["weight_kg"]):
+                blocked["oversize"] += 1
+                continue
+
+            seen_asins.add(kp["asin"])
             leads.append({
-                "asin": info["asin"],
-                "title": info["amz_title"],
-                "brand": info["brand"],
+                "asin": kp["asin"],
+                "title": kp["title"][:110],
+                "brand": kp["brand"] or brand,
                 "sell_price": sell,
-                "fba_fee": info["fba_fee"],
+                "fba_fee": base_fba,
                 "max_buy_unit": max_buy_unit,
-                "weight_kg": info["weight_kg"],
-                "bsr": info["bsr"],
-                "pack_qty": info["pack_qty"],
-                "image": info["image"],
+                "weight_kg": kp["weight_kg"],
+                "bsr": kp["bsr"],
+                "drops30": kp["drops30"],
+                "offers": kp["offers"],
+                "pack_qty": kp["pack_qty"],
+                "image": kp["image"],
             })
-            if len(leads) >= 20:
-                break
-    return leads[:20]
+
+    leads.sort(key=lambda x: (x["drops30"], x["max_buy_unit"]), reverse=True)
+    return leads[:18], tokens_left, brands_checked
 
 
 def main():
-    blocked_reasons = {
-        "ip_risk": 0,
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    blocked = {
+        "excluded": 0,
         "no_price": 0,
-        "digital_or_excluded": 0,
-        "oversize_liquid": 0,
+        "bad_price": 0,
         "no_keepa_match": 0,
-        "low_roi": 0,
+        "ip": 0,
+        "hazmat": 0,
+        "oversize": 0,
+        "low_profit": 0,
     }
 
-    raw_deals = fetch_rss_deals()
-    candidates = []
-    for d in raw_deals:
-        tl = d["title"].lower()
-        if any(k in tl for k in EXCLUDED_KEYWORDS):
-            blocked_reasons["digital_or_excluded"] += 1
-            continue
-        if any(b in tl for b in IP_RISK_BRANDS):
-            blocked_reasons["ip_risk"] += 1
-            continue
-        if not d["buy_price"] or d["buy_price"] < 3.0:
-            blocked_reasons["no_price"] += 1
-            continue
-        candidates.append(d)
+    tokens_left = get_tokens_left()
+    print(f"Initial Keepa tokens_left={tokens_left}")
+    if tokens_left is not None and tokens_left < 50:
+        print("Tokens < 50, sleeping 60s for Keepa refill...")
+        time.sleep(60)
+        tokens_left = get_tokens_left()
+        print(f"After sleep tokens_left={tokens_left}")
 
-    asin_map = {}
-    for d in candidates[:40]:
-        asin = d.get("asin") or keepa_search_asin(clean_search_term(d["title"]))
-        if asin:
-            asin_map[asin] = d
-        else:
-            blocked_reasons["no_keepa_match"] += 1
-        if len(asin_map) >= 25:
-            break
+    raw_items = fetch_rss_items()
+    candidates = []
+    for item in raw_items:
+        t_low = item["title"].lower()
+        if any(kw in t_low for kw in EXCLUDED_KEYWORDS):
+            blocked["excluded"] += 1
+            continue
+        price = extract_price(item["title"]) or extract_price(item["desc"])
+        if price is None:
+            blocked["no_price"] += 1
+            continue
+        if not (6.0 <= price <= 85.0):
+            blocked["bad_price"] += 1
+            continue
+        asin = extract_asin(item["link"]) or extract_asin(item["desc"]) or extract_asin(item["title"])
+        score = (2 if asin else 0) + (1 if has_brand_or_model(item["title"]) else 0)
+        if score == 0:
+            continue
+        candidates.append({**item, "buy_price": price, "asin": asin, "score": score})
+
+    candidates.sort(key=lambda x: x["score"], reverse=True)
 
     green_deals = []
     watch_deals = []
-    tokens_left = None
+    rss_checked = 0
+    keepa_checked = 0
+    seen_deal_asins = set()
 
-    if asin_map:
-        prods, tokens_left = keepa_get_products(list(asin_map.keys()))
-        for p in prods:
-            info = parse_keepa_product(p)
-            d = asin_map.get(info["asin"])
-            if not d:
+    for c in candidates[:10]:
+        if tokens_left is not None and tokens_left < 180:
+            print(f"Stopping RSS Keepa checks early: tokens_left={tokens_left} < 180")
+            break
+        raw_prod = None
+        if c["asin"]:
+            raw_prod, tokens_left = keepa_product(c["asin"], tokens_left)
+            rss_checked += 1
+        else:
+            term = clean_search_term(c["title"])
+            if len(term) < 4:
                 continue
-            buy = d["buy_price"]
-            sell = info["sell_price"]
-            if sell <= 0:
-                blocked_reasons["no_keepa_match"] += 1
-                continue
-            ship = round(info["weight_kg"] * 9.0, 2)
-            net_profit = round(sell - info["fba_fee"] - ship - buy, 2)
-            roi = round((net_profit / buy) * 100.0, 1) if buy > 0 else 0.0
-            if is_oversize_liquid(info["amz_title"] or d["title"], sell, info["fba_fee"], buy, info["weight_kg"]):
-                blocked_reasons["oversize_liquid"] += 1
-                continue
+            prods, tokens_left = keepa_search(term, tokens_left)
+            rss_checked += 1
+            if prods:
+                raw_prod = prods[0]
 
-            item = {
-                "asin": info["asin"],
-                "title": d["title"],
-                "amz_title": info["amz_title"],
-                "brand": info["brand"],
-                "source": d["source"],
-                "url": d["url"],
-                "deal_url": d["url"],
-                "buy_price": buy,
-                "amz_price": sell,
-                "sell_price": sell,
-                "fba_fee": info["fba_fee"],
-                "weight_kg": info["weight_kg"],
-                "net_profit": net_profit,
-                "roi": roi,
-                "bsr": info["bsr"],
-                "pack_qty": detect_pack_qty(d["title"]) or info["pack_qty"],
-                "image": info["image"],
-            }
-            if net_profit >= 3.0 and roi >= 15.0:
-                green_deals.append(item)
-            elif net_profit >= 0.5 and roi >= 5.0:
-                watch_deals.append(item)
-            else:
-                blocked_reasons["low_roi"] += 1
+        if not raw_prod:
+            blocked["no_keepa_match"] += 1
+            continue
 
-    green_deals.sort(key=lambda x: x["net_profit"], reverse=True)
-    watch_deals.sort(key=lambda x: x["net_profit"], reverse=True)
-    reverse_leads = fetch_reverse_leads(blocked_reasons)
+        kp = parse_keepa_product(raw_prod)
+        if not kp or kp["asin"] in seen_deal_asins:
+            blocked["no_keepa_match"] += 1
+            continue
 
-    now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        keepa_checked += 1
+        if is_ip_brand(kp["brand"], kp["title"]):
+            blocked["ip"] += 1
+            continue
+        if is_hazmat(kp["title"], raw_prod):
+            blocked["hazmat"] += 1
+            continue
+
+        buy = c["buy_price"]
+        sell = kp["sell"]
+        referral = round(sell * 0.15, 2)
+        fba = kp["base_fba"]
+        prep_ship = 1.50
+        profit = round(sell - buy - referral - fba - prep_ship, 2)
+        roi = round((profit / buy) * 100.0, 1) if buy > 0 else 0.0
+
+        if is_oversize_liquid(kp["title"], sell, fba, profit, kp["weight_kg"]):
+            blocked["oversize"] += 1
+            continue
+        if profit < 2.50 or roi < 15.0:
+            blocked["low_profit"] += 1
+            continue
+
+        seen_deal_asins.add(kp["asin"])
+        deal_obj = {
+            "source": c["source"],
+            "title": kp["title"][:110],
+            "url": c["link"],
+            "asin": kp["asin"],
+            "brand": kp["brand"],
+            "buy_price": buy,
+            "sell_price": sell,
+            "fba_fee": fba,
+            "profit": profit,
+            "roi": roi,
+            "bsr": kp["bsr"],
+            "drops30": kp["drops30"],
+            "offers": kp["offers"],
+            "amz_seller": kp["amz_seller"],
+            "image": kp["image"],
+        }
+        if profit >= 4.0 and roi >= 25.0 and not kp["amz_seller"] and kp["drops30"] >= 10:
+            green_deals.append(deal_obj)
+        else:
+            watch_deals.append(deal_obj)
+
+    reverse_leads, tokens_left, reverse_brands_checked = fetch_reverse_leads(tokens_left, blocked)
+
     out = {
-        "updated_at": now_str,
+        "updated_at": now_iso,
+        "generated_at": now_iso,
+        "rules": {
+            "min_roi": 25,
+            "min_profit": 4.0,
+            "min_drops30": 15,
+            "min_offers": 3,
+            "max_offers": 26,
+            "reverse_min_sell": 20,
+            "reverse_max_sell": 115,
+            "reverse_min_buy": 3.5,
+        },
+        "keepa": {
+            "domain": 1,
+            "stats_days": 90,
+            "tokens_left": tokens_left,
+        },
         "stats": {
-            "scanned": len(raw_deals),
+            "scanned": len(raw_items),
             "candidates": len(candidates),
-            "keepa_checked": len(asin_map),
+            "rss_checked": rss_checked,
+            "keepa_checked": keepa_checked,
+            "reverse_brands_checked": reverse_brands_checked,
             "green_count": len(green_deals),
             "watch_count": len(watch_deals),
             "reverse_count": len(reverse_leads),
-            "blocked": blocked_reasons,
             "tokens_left": tokens_left,
+            "blocked": blocked,
         },
         "green_deals": green_deals,
         "watch_deals": watch_deals,
@@ -439,27 +524,22 @@ def main():
     }
 
     with open("deals.json", "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
+        json.dump(out, f, indent=2, ensure_ascii=False)
 
-    with open("daily_deals.csv", "w", newline="", encoding="utf-8") as f:
+    with open("deals.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["type", "asin", "title", "buy_price", "sell_price", "fba_fee", "net_profit", "roi", "bsr", "pack_qty", "url"])
-        for x in green_deals:
-            w.writerow(["GREEN", x["asin"], x["title"], x["buy_price"], x["sell_price"], x["fba_fee"], x["net_profit"], x["roi"], x["bsr"], x["pack_qty"], x["url"]])
-        for x in watch_deals:
-            w.writerow(["WATCH", x["asin"], x["title"], x["buy_price"], x["sell_price"], x["fba_fee"], x["net_profit"], x["roi"], x["bsr"], x["pack_qty"], x["url"]])
+        w.writerow(["type", "asin", "title", "buy_price", "sell_price", "profit", "roi", "bsr", "drops30"])
+        for d in green_deals:
+            w.writerow(["GREEN", d["asin"], d["title"], d["buy_price"], d["sell_price"], d["profit"], d["roi"], d["bsr"], d["drops30"]])
+        for d in watch_deals:
+            w.writerow(["WATCH", d["asin"], d["title"], d["buy_price"], d["sell_price"], d["profit"], d["roi"], d["bsr"], d["drops30"]])
+        for r in reverse_leads:
+            w.writerow(["REVERSE", r["asin"], r["title"], r["max_buy_unit"], r["sell_price"], "-", "-", r["bsr"], r["drops30"]])
 
-    if TG_TOKEN and TG_CHAT:
-        msg = (
-            f"AMZ Morning Scan ({now_str})\n"
-            f"Scanned: {len(raw_deals)} | Green: {len(green_deals)} | Watch: {len(watch_deals)} | Reverse: {len(reverse_leads)}"
-        )
-        try:
-            requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", json={"chat_id": TG_CHAT, "text": msg}, timeout=15)
-        except Exception:
-            pass
-
-    print(f"Done: scanned={len(raw_deals)}, green={len(green_deals)}, watch={len(watch_deals)}, reverse={len(reverse_leads)}")
+    print(
+        f"Done! green={len(green_deals)} watch={len(watch_deals)} "
+        f"reverse={len(reverse_leads)} tokens_left={tokens_left}"
+    )
 
 
 if __name__ == "__main__":
