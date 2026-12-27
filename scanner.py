@@ -452,6 +452,122 @@ _KEEPA_API = _u("api.keepa" + ".com")
 _AMZ_IMG = _u("images-na.ssl-images-amazon" + ".com", "/images/I/")
 
 _MISMATCH_WORDS = ("collection", "limited edition", "box set", "5 film", "dispenser")
+from datetime import datetime, timezone
+
+OA_BRANDS = [
+    "DEWALT", "Milwaukee", "Makita", "Bosch", "Stanley", "Cuisinart",
+    "KitchenAid", "Ninja", "Shark", "OXO", "Rubbermaid", "Coleman",
+    "Anker", "Logitech", "Tide", "Lysol", "Clorox", "Neutrogena",
+    "CeraVe", "Aveeno", "Oral-B", "Philips", "Braun", "Hasbro",
+    "Mattel", "Fisher-Price", "LEGO", "3M", "Gorilla", "WD-40",
+]
+
+def fetch_url(url, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json,text/html,*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+def get_keepa_tokens():
+    if not KEEPA_KEY:
+        return 0
+    try:
+        data = json.loads(fetch_url(f"{_KEEPA_API}/token?key={KEEPA_KEY}", timeout=10))
+        return int(data.get("tokensLeft", 0))
+    except Exception:
+        return 0
+
+def parse_keepa_product(p):
+    asin = p.get("asin", "")
+    title = p.get("title") or ""
+    brand = p.get("brand") or ""
+    upc_list = p.get("upcList") or []
+    upc = upc_list[0] if upc_list else ""
+    stats = p.get("stats") or {}
+    curr = stats.get("current") or []
+    avg90 = stats.get("avg90") or []
+    def _usd(arr, idx):
+        if len(arr) > idx and arr[idx] is not None and arr[idx] > 0:
+            return round(arr[idx] / 100.0, 2)
+        return 0.0
+    amz_now, new_now, bb_now = _usd(curr, 0), _usd(curr, 1), _usd(curr, 18)
+    now_price = bb_now or new_now or amz_now
+    avg90_price = _usd(avg90, 18) or _usd(avg90, 1) or now_price
+    fba_cents = (p.get("fbaFees") or {}).get("pickAndPackFee") or 0
+    base_fba = round(fba_cents / 100.0, 2) if fba_cents > 0 else 4.85
+    offers_now = curr[11] if len(curr) > 11 and curr[11] is not None and curr[11] >= 0 else 0
+    offers_avg90 = avg90[11] if len(avg90) > 11 and avg90[11] is not None and avg90[11] >= 0 else offers_now
+    drops30 = max(0, stats.get("salesRankDrops30") or 0)
+    amz_in_stock = amz_now > 0
+    oos_spike = (not amz_in_stock) and (avg90_price > 0) and (now_price > avg90_price * 1.15)
+    offer_trend, offer_note = "stable", "Stable seller count"
+    if offers_avg90 > 0:
+        if offers_now >= max(offers_avg90 * 1.5, offers_avg90 + 4):
+            offer_trend, offer_note = "rising_risk", f"Rising sellers ({offers_now} vs {round(offers_avg90, 1)} avg90)"
+        elif offers_now <= offers_avg90 * 0.7:
+            offer_trend, offer_note = "dropping", f"Sellers dropping ({offers_now} vs {round(offers_avg90, 1)} avg90)"
+    images_csv = p.get("imagesCSV") or ""
+    first_img = images_csv.split(",")[0].strip() if images_csv else ""
+    img_url = f"{_AMZ_IMG}{first_img}" if first_img else ""
+    try:
+        amz_pack = max(1, int(p.get("packageQuantity") or p.get("numberOfItems") or 1))
+    except Exception:
+        amz_pack = 1
+    return {
+        "found": True, "asin": asin, "amz_title": title, "brand": brand, "upc": upc,
+        "now_price": now_price, "avg90_price": avg90_price, "base_fba": base_fba,
+        "offers": int(offers_now), "offers_avg90": round(float(offers_avg90), 1),
+        "drops30": int(drops30), "amz_in_stock": amz_in_stock, "oos_spike": oos_spike,
+        "offer_trend": offer_trend, "offer_note": offer_note, "img": img_url, "amz_pack": amz_pack,
+    }
+
+def query_keepa_live(title):
+    if not KEEPA_KEY:
+        return {"found": False, "tokens_left": 0}
+    clean_q = " ".join(re.sub(r"[^\w\s-]", " ", re.sub(r"\$\d+(?:\.\d+)?", "", title)).split()[:7])
+    if not clean_q:
+        return {"found": False, "tokens_left": get_keepa_tokens()}
+    try:
+        s_url = f"{_KEEPA_API}/search?key={KEEPA_KEY}&domain=1&type=product&term={urllib.parse.quote(clean_q)}&stats=90"
+        s_data = json.loads(fetch_url(s_url, timeout=15))
+        tokens_left = int(s_data.get("tokensLeft", 0))
+        products = s_data.get("products") or []
+        if not products:
+            return {"found": False, "tokens_left": tokens_left}
+        res = _parse_keepa(products[0])
+        res["tokens_left"] = tokens_left
+        return res
+    except Exception as e:
+        print(f"[Keepa] search error: {e}")
+        return {"found": False, "tokens_left": get_keepa_tokens()}
+
+def calculate_metrics(buy_price, buy_pack, k_res):
+    amz_pack = max(1, int(k_res.get("amz_pack", 1)))
+    adj_buy = round(buy_price * (amz_pack // buy_pack), 2) if (buy_pack > 0 and amz_pack > buy_pack and amz_pack % buy_pack == 0) else round(buy_price, 2)
+    now_p, avg90_p = k_res.get("now_price", 0.0), k_res.get("avg90_price", 0.0)
+    est_amz = round(min(now_p, avg90_p) if (now_p > 0 and avg90_p > 0) else (now_p or avg90_p), 2)
+    base_fba = k_res.get("base_fba", 4.85)
+    inbound_eff = round(INBOUND_COST + (0.50 if amz_pack > 1 else 0.0), 2)
+    net_profit = round(est_amz - round(est_amz * 0.15, 2) - base_fba - inbound_eff - adj_buy, 2)
+    roi = round((net_profit / adj_buy) * 100.0, 1) if adj_buy > 0 else 0.0
+    return {"adj_buy_price": adj_buy, "est_amz_price": est_amz, "fba_eff": base_fba, "inbound_eff": inbound_eff, "net_profit": net_profit, "roi": roi, "pack_qty": amz_pack}
+
+def fetch_rss_deals():
+    deals, seen_links, total_scanned = [], set(), 0
+    for src_name, src_url in build_feed_sources():
+        try:
+            for title, link, desc, s_name in fetch_rss_items(src_name, src_url):
+                total_scanned += 1
+                if not link or link in seen_links:
+                    continue
+                ev = evaluate_deal(title, link, desc, s_name)
+                if ev:
+                    ev["price"] = ev.get("buy_price", ev.get("price", 0.0))
+                    ev["pack_qty"] = ev.get("store_pack_qty", ev.get("pack_qty", 1))
+                    seen_links.add(link)
+                    deals.append(ev)
+        except Exception as e:
+            print(f"[RSS] {src_name} error: {e}")
+    return deals, total_scanned
 
 def brand_matches_source(brand, source_title):
     if not brand:
