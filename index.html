@@ -2,15 +2,14 @@
 <html lang="ka">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f17" />
-  <title>AMZ Morning Bot – Unified Command Center &amp; Analytics Suite</title>
+  <title>AMZ Morning Bot Phase 2 — Command Center</title>
   <style>
     :root {
       --bg: #0b0f17;
       --surface: #121826;
       --surface-2: #182133;
-      --surface-3: #1e293b;
       --border: #263248;
       --text: #e6edf7;
       --muted: #93a4bf;
@@ -23,794 +22,397 @@
       --blue: #3b82f6;
       --blue-bg: rgba(59, 130, 246, 0.14);
       --purple: #a855f7;
-      --purple-bg: rgba(168, 85, 247, 0.14);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.45;
-      min-height: 100vh;
-    }
-    a { color: inherit; text-decoration: none; }
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px 0;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .header-top {
-      max-width: 1320px;
-      margin: 0 auto 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(135deg, #22c55e, #3b82f6);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-    }
-    .brand h1 { font-size: 18px; font-weight: 700; }
-    .brand p { font-size: 12px; color: var(--muted); }
-    .header-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
-    .pill {
-      padding: 5px 10px; border-radius: 999px;
-      background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .pill.green { background: var(--green-bg); border-color: rgba(34,197,94,0.35); color: var(--green); }
-    .pill.blue { background: var(--blue-bg); border-color: rgba(59,130,246,0.35); color: var(--blue); }
-    .btn {
-      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-size: 12px;
-      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: 0.15s ease;
-    }
-    .btn:hover { background: var(--surface-3); }
-    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-green { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: var(--green); }
-    .btn-green:hover { background: rgba(34,197,94,0.22); }
-    .btn-yellow { background: var(--yellow-bg); border-color: rgba(245,158,11,0.4); color: var(--yellow); }
-    .btn-red { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: var(--red); }
-    .nav-tabs {
-      max-width: 1320px;
-      margin: 0 auto;
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .nav-tab {
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--muted);
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .nav-tab.active { color: var(--text); border-bottom-color: var(--blue); }
-    .badge {
-      padding: 2px 7px; border-radius: 999px; font-size: 11px;
-      background: var(--surface-3); color: var(--text);
-    }
-    .badge-green { background: var(--green-bg); color: var(--green); }
-    .badge-blue { background: var(--blue-bg); color: var(--blue); }
-    main { max-width: 1320px; margin: 20px auto; padding: 0 16px 60px; }
-    .section { display: none; }
-    .section.active { display: block; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .kpi-val { font-size: 22px; font-weight: 700; }
-    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 18px;
-    }
-    .panel-title {
-      font-size: 15px; font-weight: 700; margin-bottom: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .filters {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
-    }
-    input, select {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: var(--blue); }
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-      gap: 14px;
-    }
-    .deal-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .deal-card.tier-GREEN { border-left: 4px solid var(--green); }
-    .deal-card.tier-WATCH { border-left: 4px solid var(--yellow); }
-    .deal-card.tier-REVERSE { border-left: 4px solid var(--purple); }
-    .deal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .deal-title { font-size: 14px; font-weight: 600; color: var(--text); }
-    .tier-tag {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
-    }
-    .tier-tag.GREEN { background: var(--green-bg); color: var(--green); }
-    .tier-tag.WATCH { background: var(--yellow-bg); color: var(--yellow); }
-    .tier-tag.REVERSE { background: var(--purple-bg); color: var(--purple); }
-    .metrics-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      background: var(--surface-2);
-      padding: 10px;
-      border-radius: 8px;
-      text-align: center;
-    }
-    .m-label { font-size: 10px; color: var(--muted); }
-    .m-val { font-size: 13px; font-weight: 700; }
-    .m-val.green { color: var(--green); }
-    .m-val.yellow { color: var(--yellow); }
-    .max-buy-box {
-      background: var(--green-bg);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-    }
-    .max-buy-box strong { color: var(--green); font-size: 16px; }
-    .deal-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .field input { width: 100%; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .timer-box {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
-      margin-bottom: 14px;
-    }
-    .timer-clock { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--green); }
-    .checklist-item {
-      display: flex; align-items: center; gap: 10px; padding: 10px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-      margin-bottom: 8px; cursor: pointer;
-    }
-    .checklist-item.done { opacity: 0.65; text-decoration: line-through; }
-    .checklist-item input { width: 18px; height: 18px; accent-color: var(--green); }
-    .bar-track { background: var(--surface-2); border-radius: 6px; height: 10px; overflow: hidden; min-width: 80px; }
-    .bar-fill { background: linear-gradient(90deg, var(--blue), var(--green)); height: 100%; }
-    .empty { text-align: center; color: var(--muted); padding: 30px; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.45; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .stack-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; }
+    .stack-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    select, input { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 0.85rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .tab { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+    .tab.active { background: var(--blue-bg); border-color: var(--blue); color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .card-top { display: flex; gap: 12px; }
+    .card-img { width: 68px; height: 68px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; flex-shrink: 0; }
+    .card-title { font-size: 0.92rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .b-green { background: var(--green-bg); color: var(--green); }
+    .b-yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .b-red { background: var(--red-bg); color: var(--red); }
+    .b-blue { background: var(--blue-bg); color: var(--blue); }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--surface-2); padding: 8px; border-radius: 8px; font-size: 0.8rem; }
+    .m-lbl { color: var(--muted); font-size: 0.72rem; }
+    .m-val { font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .btn:hover { border-color: var(--blue); }
+    .btn-primary { background: var(--blue-bg); border-color: var(--blue); }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 760px; width: 100%; padding: 16px; }
+    .modal img { width: 100%; border-radius: 8px; background: #fff; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
+<div class="wrap">
   <header>
-    <div class="header-top">
-      <div class="brand">
-        <div class="brand-icon">⚡</div>
-        <div>
-          <h1>AMZ Morning Bot</h1>
-          <p>Unified Command Center &amp; Online Arbitrage Suite</p>
-        </div>
-      </div>
-      <div class="header-meta">
-        <span class="pill" id="meta-updated">განახლება: —</span>
-        <span class="pill blue" id="meta-keepa">Keepa: —</span>
-        <button class="btn" onclick="refreshAll()">🔄 განახლება</button>
-      </div>
+    <div>
+      <h1>AMZ Morning Bot — Phase 2 Command Center</h1>
+      <div class="meta" id="metaLine">იტვირთება deals.json...</div>
     </div>
-    <nav class="nav-tabs">
-      <button class="nav-tab active" data-tab="deals" onclick="switchTab('deals')">🔥 ლაივ დილები <span class="badge" id="nav-deals-count">0</span></button>
-      <button class="nav-tab" data-tab="calc" onclick="switchTab('calc')">🧮 FBA კალკულატორი</button>
-      <button class="nav-tab" data-tab="cart" onclick="switchTab('cart')">🛒 კალათა &amp; ჟურნალი <span class="badge badge-blue" id="nav-cart-count">0</span></button>
-      <button class="nav-tab" data-tab="analytics" onclick="switchTab('analytics')">📊 სტატისტიკა &amp; ანალიტიკა</button>
-      <button class="nav-tab" data-tab="reverse" onclick="switchTab('reverse')">🎯 1-საათიანი სორსინგი &amp; Reverse Leads <span class="badge badge-green" id="nav-reverse-count">0</span></button>
-    </nav>
+    <div class="meta" id="tokenBadge">Tokens: —</div>
   </header>
 
-  <main>
-    <!-- 1. LIVE DEALS -->
-    <section id="sec-deals" class="section active">
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">სკანირებული</div><div class="kpi-val" id="kpi-scanned">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">Keepa შემოწმებული</div><div class="kpi-val" id="kpi-keepa">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">Green დილები</div><div class="kpi-val" style="color:var(--green)" id="kpi-green">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">Watchlist</div><div class="kpi-val" style="color:var(--yellow)" id="kpi-watch">0</div></div>
-      </div>
+  <div class="stack-bar">
+    <div class="stack-item">
+      <span>Sales Tax:</span>
+      <select id="taxMode" onchange="recalcAll()">
+        <option value="0">0% Tax-Free Prep</option>
+        <option value="0.095">9.5% CA Tax</option>
+      </select>
+    </div>
+    <div class="stack-item">
+      <span>Cashback %:</span>
+      <input type="number" id="cashbackPct" value="2" min="0" max="50" step="0.5" style="width:70px" oninput="recalcAll()" />
+    </div>
+    <div class="stack-item">
+      <span>Coupon %:</span>
+      <input type="number" id="couponPct" value="0" min="0" max="80" step="1" style="width:70px" oninput="recalcAll()" />
+    </div>
+    <div class="stack-item">
+      <span>Brand Vault ფილტრი:</span>
+      <select id="brandFilter" onchange="renderCurrentTab()">
+        <option value="all">ყველა ბრენდი</option>
+        <option value="ungated">✅ მხოლოდ Ungated</option>
+        <option value="hide_blocked">🚫 IP/Gated-ის დამალვა</option>
+      </select>
+    </div>
+  </div>
 
-      <div class="filters">
-        <select id="f-tier" onchange="renderDeals()">
-          <option value="ALL">ყველა ტიერი (Green + Watch)</option>
-          <option value="GREEN">მხოლოდ GREEN</option>
-          <option value="WATCH">მხოლოდ WATCH</option>
-        </select>
-        <select id="f-store" onchange="renderDeals()"><option value="ALL">ყველა წყარო</option></select>
-        <input id="f-search" type="text" placeholder="ძებნა სათაურით..." oninput="renderDeals()" style="flex:1;min-width:180px;" />
-        <select id="f-sort" onchange="renderDeals()">
-          <option value="profit">სორტი: მოგება ($)</option>
-          <option value="roi">სორტი: ROI (%)</option>
-          <option value="buy">სორტი: შესყიდვის ფასი</option>
-        </select>
-      </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('live', this)">ლაივ დილები (<span id="cntLive">0</span>)</button>
+    <button class="tab" onclick="switchTab('reverse', this)">Reverse & დეფიციტების რადარი (<span id="cntRev">0</span>)</button>
+    <button class="tab" onclick="switchTab('vault', this)">Brand Vault</button>
+    <button class="tab" onclick="switchTab('studio', this)">FBA Profit Studio & სიმულატორი</button>
+    <button class="tab" onclick="switchTab('cart', this)">დღის კალათა & Restock (<span id="cntCart">0</span>)</button>
+  </div>
 
-      <div id="deals-grid" class="cards-grid"></div>
-    </section>
+  <section id="tab-live" class="grid"></section>
+  <section id="tab-reverse" class="grid hidden"></section>
 
-    <!-- 2. FBA CALCULATOR -->
-    <section id="sec-calc" class="section">
-      <div class="grid-2">
-        <div class="panel">
-          <div class="panel-title">🧮 FBA მოგების კალკულატორი</div>
-          <div class="form-grid">
-            <div class="field"><label>ASIN</label><input id="c-asin" placeholder="B0..." oninput="calcFBA()" /></div>
-            <div class="field"><label>პროდუქტის დასახელება</label><input id="c-title" placeholder="Product title" oninput="calcFBA()" /></div>
-            <div class="field"><label>წყარო / მაღაზია</label><input id="c-store" placeholder="Walmart / Target" oninput="calcFBA()" /></div>
-            <div class="field"><label>შესყიდვის ფასი ($)</label><input id="c-buy" type="number" step="0.01" value="15.00" oninput="calcFBA()" /></div>
-            <div class="field"><label>Amazon გაყიდვის ფასი ($)</label><input id="c-sell" type="number" step="0.01" value="35.00" oninput="calcFBA()" /></div>
-            <div class="field"><label>კუპონი / ფასდაკლება (%)</label><input id="c-disc" type="number" step="0.1" value="0" oninput="calcFBA()" /></div>
-            <div class="field"><label>Sales Tax (%)</label><input id="c-tax" type="number" step="0.1" value="0" oninput="calcFBA()" /></div>
-            <div class="field"><label>Base FBA Fee ($)</label><input id="c-fba" type="number" step="0.01" value="4.55" oninput="calcFBA()" /></div>
-            <div class="field"><label>Referral Fee (%)</label><input id="c-ref" type="number" step="0.1" value="15" oninput="calcFBA()" /></div>
-            <div class="field"><label>Prep + Inbound ($)</label><input id="c-inbound" type="number" step="0.01" value="2.45" oninput="calcFBA()" /></div>
-            <div class="field"><label>რაოდენობა (Qty)</label><input id="c-qty" type="number" min="1" value="5" oninput="calcFBA()" /></div>
+  <section id="tab-vault" class="panel hidden">
+    <h3>Ungated ბრენდების ბაზა (Brand Vault)</h3>
+    <div class="row">
+      <input type="text" id="newBrandName" placeholder="ბრენდის სახელი..." />
+      <select id="newBrandStatus">
+        <option value="ungated">✅ Ungated</option>
+        <option value="gated">🔒 Gated</option>
+        <option value="ip">🚫 IP</option>
+      </select>
+      <button class="btn btn-primary" onclick="addBrandManual()">დამატება</button>
+    </div>
+    <div id="vaultList" class="row" style="margin-top:14px"></div>
+  </section>
+
+  <section id="tab-studio" class="panel hidden">
+    <h3>FBA Profit Studio + 6-თვიანი კაპიტალის ზრდის სიმულატორი</h3>
+    <div class="row">
+      <label>Buy Price ($): <input type="number" id="stBuy" value="12" step="0.5" oninput="calcStudio()" /></label>
+      <label>Amazon Price ($): <input type="number" id="stAmz" value="32" step="0.5" oninput="calcStudio()" /></label>
+      <label>FBA + Ref ($): <input type="number" id="stFees" value="9.5" step="0.25" oninput="calcStudio()" /></label>
+      <label>Inbound ($): <input type="number" id="stInb" value="2.45" step="0.1" oninput="calcStudio()" /></label>
+    </div>
+    <div id="studioResult" style="margin-top:10px; font-weight:600;"></div>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <h4>6-თვიანი კაპიტალის ზრდის სიმულატორი</h4>
+    <div class="row">
+      <label>საწყისი კაპიტალი ($): <input type="number" id="simCap" value="1500" step="100" oninput="calcSim()" /></label>
+      <label>თვიური ROI (%): <input type="number" id="simRoi" value="25" step="1" oninput="calcSim()" /></label>
+      <label>რეინვესტირება (%): <input type="number" id="simReinv" value="100" step="10" oninput="calcSim()" /></label>
+    </div>
+    <div id="simTable"></div>
+  </section>
+
+  <section id="tab-cart" class="panel hidden">
+    <h3>დღის კალათა & 14-დღიანი Restock Alert ჟურნალი</h3>
+    <div class="row">
+      <input type="text" id="cartAsin" placeholder="ASIN / პროდუქტი" />
+      <input type="number" id="cartQty" placeholder="რაოდენობა" value="10" style="width:100px" />
+      <input type="number" id="cartVel" placeholder="დღიური გაყიდვა" value="1" step="0.1" style="width:130px" />
+      <button class="btn btn-primary" onclick="addCartManual()">კალათაში დამატება</button>
+    </div>
+    <div id="cartTable"></div>
+  </section>
+</div>
+
+<div class="modal-bg" id="keepaModal" onclick="if(event.target===this) closeKeepa()">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="keepaModalTitle">Keepa 90-დღიანი გრაფიკი</strong>
+      <button class="btn" onclick="closeKeepa()">დახურვა ✕</button>
+    </div>
+    <img id="keepaModalImg" alt="Keepa 90-day chart" />
+  </div>
+</div>
+
+<script>
+const KEEPA_IMG_BASE = "https://graph." + "keepa" + ".com/pricehistory.png";
+const G_SHOP_BASE = "https://www." + "google" + ".com/search?tbm=shop&q=";
+const SC_GATE_BASE = "https://sellercentral." + "amazon" + ".com/product-search/search?q=";
+
+let DATA = { green_deals: [], watch_deals: [], reverse_leads: [] };
+let ACTIVE_TAB = "live";
+let VAULT = JSON.parse(localStorage.getItem("amz_brand_vault") || "{}");
+let CART = JSON.parse(localStorage.getItem("amz_daily_cart") || "[]");
+
+function saveVault() { localStorage.setItem("amz_brand_vault", JSON.stringify(VAULT)); }
+function saveCart() { localStorage.setItem("amz_daily_cart", JSON.stringify(CART)); renderCart(); }
+
+function getStackParams() {
+  return {
+    tax: parseFloat(document.getElementById("taxMode").value) || 0,
+    cb: (parseFloat(document.getElementById("cashbackPct").value) || 0) / 100,
+    cp: (parseFloat(document.getElementById("couponPct").value) || 0) / 100,
+  };
+}
+
+function calcEffective(buyPrice, amzPrice, fba, ref, inbound = 2.45) {
+  const s = getStackParams();
+  const afterCoupon = buyPrice * (1 - s.cp);
+  const withTax = afterCoupon * (1 + s.tax);
+  const effBuy = Math.max(0.01, withTax - afterCoupon * s.cb);
+  const effNet = amzPrice - fba - ref - inbound - effBuy;
+  const effRoi = (effNet / effBuy) * 100;
+  return { effBuy, effNet, effRoi };
+}
+
+function setBrandStatus(brand, status) {
+  if (!brand) return;
+  VAULT[brand.toLowerCase()] = { name: brand, status };
+  saveVault();
+  renderCurrentTab();
+  renderVault();
+}
+
+function getBrandStatus(brand) {
+  if (!brand) return "";
+  return (VAULT[brand.toLowerCase()] || {}).status || "";
+}
+
+function passBrandFilter(brand) {
+  const f = document.getElementById("brandFilter").value;
+  const st = getBrandStatus(brand);
+  if (f === "ungated") return st === "ungated";
+  if (f === "hide_blocked") return st !== "gated" && st !== "ip";
+  return true;
+}
+
+function copyText(txt, btn) {
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => {
+    const old = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = old, 1200);
+  });
+}
+
+function openKeepa(asin, title) {
+  document.getElementById("keepaModalTitle").textContent = title + " (" + asin + ")";
+  document.getElementById("keepaModalImg").src = `${KEEPA_IMG_BASE}?asin=${encodeURIComponent(asin)}&domain=com&salesrank=1&amazon=1&new=1&bb=1&range=90`;
+  document.getElementById("keepaModal").style.display = "flex";
+}
+function closeKeepa() { document.getElementById("keepaModal").style.display = "none"; }
+
+function addToCart(asin, title, buyPrice) {
+  const existing = CART.find(x => x.asin === asin);
+  if (existing) existing.qty += 1;
+  else CART.push({ asin, title, buyPrice: buyPrice || 0, qty: 10, dailyVel: 1 });
+  saveCart();
+}
+
+function renderLive() {
+  const el = document.getElementById("tab-live");
+  const all = [...(DATA.green_deals || []), ...(DATA.watch_deals || [])].filter(d => passBrandFilter(d.brand));
+  document.getElementById("cntLive").textContent = all.length;
+  if (!all.length) { el.innerHTML = '<div class="panel">დილები ვერ მოიძებნა.</div>'; return; }
+  el.innerHTML = all.map(d => {
+    const eff = calcEffective(d.buy_price || 0, d.est_amz_price || 0, d.fba_fee || 4.5, d.referral || 0);
+    const bst = getBrandStatus(d.brand);
+    return `<div class="card">
+      <div class="card-top">
+        <img class="card-img" src="${d.img || ''}" alt="" onerror="this.style.display='none'" />
+        <div>
+          <div class="card-title">${d.amz_title || d.title || ''}</div>
+          <div class="badges" style="margin-top:6px;">
+            <span class="badge ${eff.effNet >= 4 ? 'b-green' : 'b-yellow'}">${d.source || 'RSS'}</span>
+            ${d.oos_spike ? '<span class="badge b-red">🔥 AMZ OOS დეფიციტი</span>' : ''}
+            ${d.offer_note ? `<span class="badge b-yellow">${d.offer_note}</span>` : ''}
+            ${d.pack_qty > 1 ? `<span class="badge b-blue">Pack ${d.pack_qty}</span>` : ''}
+            ${bst ? `<span class="badge b-blue">${bst.toUpperCase()}</span>` : ''}
           </div>
-          <div style="margin-top:14px;">
-            <button class="btn btn-green" onclick="addCalcToCart()">🛒 კალათაში დამატება</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div><div class="m-lbl">Eff. Buy</div><div class="m-val">$${eff.effBuy.toFixed(2)}</div></div>
+        <div><div class="m-lbl">Effective Net</div><div class="m-val" style="color:${eff.effNet>=4?'var(--green)':'var(--yellow)'}">$${eff.effNet.toFixed(2)}</div></div>
+        <div><div class="m-lbl">Effective ROI</div><div class="m-val">${eff.effRoi.toFixed(1)}%</div></div>
+      </div>
+      <div class="actions">
+        ${d.asin ? `<button class="btn btn-primary" onclick="openKeepa('${d.asin}','${(d.brand||'').replace(/'/g,'')}')">📈 Keepa 90d</button>` : ''}
+        ${d.upc ? `<button class="btn" onclick="copyText('${d.upc}', this)">📋 UPC: ${d.upc}</button>` : ''}
+        <a class="btn" target="_blank" href="${G_SHOP_BASE + encodeURIComponent(d.upc || d.amz_title || d.title || '')}">🔍 Shopping</a>
+        ${d.asin ? `<a class="btn" target="_blank" href="${SC_GATE_BASE + encodeURIComponent(d.asin)}">🔐 Gating</a>` : ''}
+        ${d.brand ? `<button class="btn" onclick="setBrandStatus('${d.brand.replace(/'/g,'')}','ungated')">✅</button><button class="btn" onclick="setBrandStatus('${d.brand.replace(/'/g,'')}','gated')">🔒</button><button class="btn" onclick="setBrandStatus('${d.brand.replace(/'/g,'')}','ip')">🚫</button>` : ''}
+        ${d.asin ? `<button class="btn" onclick="addToCart('${d.asin}','${(d.amz_title||d.title||'').slice(0,30).replace(/'/g,'')}',${eff.effBuy.toFixed(2)})">+ კალათა</button>` : ''}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderReverse() {
+  const el = document.getElementById("tab-reverse");
+  const all = (DATA.reverse_leads || []).filter(d => passBrandFilter(d.brand));
+  document.getElementById("cntRev").textContent = all.length;
+  if (!all.length) { el.innerHTML = '<div class="panel">Reverse ლიდები ვერ მოიძებნა.</div>'; return; }
+  el.innerHTML = all.map(d => {
+    const eff = calcEffective(d.max_buy || 0, d.amz_price || 0, d.fba_fee || 4.5, d.referral || 0);
+    const bst = getBrandStatus(d.brand);
+    return `<div class="card">
+      <div class="card-top">
+        <img class="card-img" src="${d.img || ''}" alt="" onerror="this.style.display='none'" />
+        <div>
+          <div class="card-title">${d.title || ''}</div>
+          <div class="badges" style="margin-top:6px;">
+            <span class="badge b-blue">${d.brand || ''}</span>
+            ${d.oos_spike ? '<span class="badge b-red">🔥 AMZ OOS დეფიციტი</span>' : ''}
+            ${d.offer_note ? `<span class="badge b-yellow">${d.offer_note}</span>` : ''}
+            <span class="badge b-green">Pack Qty: ${d.pack_qty || 1}</span>
+            ${bst ? `<span class="badge b-blue">${bst.toUpperCase()}</span>` : ''}
           </div>
         </div>
-
-        <div class="panel">
-          <div class="panel-title">📊 გამოთვლილი შედეგი</div>
-          <div class="kpi-grid">
-            <div class="kpi-card"><div class="kpi-label">სუფთა მოგება / ერთ.</div><div class="kpi-val" id="out-profit">$0.00</div></div>
-            <div class="kpi-card"><div class="kpi-label">ROI (%)</div><div class="kpi-val" id="out-roi">0%</div></div>
-            <div class="kpi-card"><div class="kpi-label">მარჟა (%)</div><div class="kpi-val" id="out-margin">0%</div></div>
-            <div class="kpi-card"><div class="kpi-label">ჯამური მოგება</div><div class="kpi-val" id="out-total">$0.00</div></div>
-          </div>
-          <div class="kpi-sub" id="out-details">Landed Cost: $0.00 | Breakeven Sell: $0.00</div>
-        </div>
       </div>
-    </section>
-
-    <!-- 3. CART & LEDGER -->
-    <section id="sec-cart" class="section">
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">პოზიციები</div><div class="kpi-val" id="cart-items">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">საჭირო კაპიტალი</div><div class="kpi-val" id="cart-cap">$0.00</div></div>
-        <div class="kpi-card"><div class="kpi-label">მოსალოდნელი მოგება</div><div class="kpi-val" style="color:var(--green)" id="cart-prof">$0.00</div></div>
+      <div class="metrics">
+        <div><div class="m-lbl">Max Buy / 1 ცალზე</div><div class="m-val">$${(d.max_buy||0).toFixed(2)} / $${(d.max_buy_unit||0).toFixed(2)}</div></div>
+        <div><div class="m-lbl">Eff. Net @Max</div><div class="m-val">$${eff.effNet.toFixed(2)}</div></div>
+        <div><div class="m-lbl">Drops30 / Offers</div><div class="m-val">${d.drops30} / ${d.offers}</div></div>
       </div>
-      <div class="panel" style="overflow-x:auto;">
-        <div class="panel-title">
-          <span>🛒 შესყიდვების კალათა &amp; ჟურნალი</span>
-          <button class="btn btn-red" onclick="clearCart()">🗑 გასუფთავება</button>
-        </div>
-        <table>
-          <thead>
-            <tr><th>პროდუქტი</th><th>წყარო</th><th>Qty</th><th>Buy ($)</th><th>Sell ($)</th><th>Est. Profit</th><th>სტატუსი</th><th>ქმედება</th></tr>
-          </thead>
-          <tbody id="cart-body"></tbody>
-        </table>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="openKeepa('${d.asin}','${(d.brand||'').replace(/'/g,'')}')">📈 Keepa 90d</button>
+        ${d.upc ? `<button class="btn" onclick="copyText('${d.upc}', this)">📋 UPC: ${d.upc}</button>` : ''}
+        <a class="btn" target="_blank" href="${G_SHOP_BASE + encodeURIComponent(d.upc || d.title || '')}">🔍 Google Shopping</a>
+        <a class="btn" target="_blank" href="${SC_GATE_BASE + encodeURIComponent(d.asin)}">🔐 Seller Central Gating</a>
+        <button class="btn" onclick="setBrandStatus('${(d.brand||'').replace(/'/g,'')}','ungated')">✅</button>
+        <button class="btn" onclick="setBrandStatus('${(d.brand||'').replace(/'/g,'')}','gated')">🔒</button>
+        <button class="btn" onclick="setBrandStatus('${(d.brand||'').replace(/'/g,'')}','ip')">🚫</button>
+        <button class="btn" onclick="addToCart('${d.asin}','${(d.title||'').slice(0,30).replace(/'/g,'')}',${d.max_buy||0})">+ კალათა</button>
       </div>
-    </section>
+    </div>`;
+  }).join("");
+}
 
-    <!-- 4. ANALYTICS & SCAN HISTORY -->
-    <section id="sec-analytics" class="section">
-      <div class="panel">
-        <div class="panel-title">📊 მიმდინარე სკანირების მეტრიკები</div>
-        <div id="analytics-summary" class="kpi-grid"></div>
-      </div>
-      <div class="panel" style="overflow-x:auto;">
-        <div class="panel-title">📈 მრავალდღიანი სკანირების ტრენდი (scan_history.json)</div>
-        <table>
-          <thead>
-            <tr><th>თარიღი (UTC)</th><th>სკანირებული</th><th>Green</th><th>Watchlist</th><th>Reverse Leads</th><th>Keepa Tokens</th><th>ტრენდი</th></tr>
-          </thead>
-          <tbody id="history-body">
-            <tr><td colspan="7" class="empty">იტვირთება...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+function renderVault() {
+  const el = document.getElementById("vaultList");
+  const entries = Object.values(VAULT);
+  if (!entries.length) { el.innerHTML = '<span class="meta">ბრენდები ჯერ არ არის მონიშნული.</span>'; return; }
+  el.innerHTML = entries.map(v => `<span class="badge ${v.status==='ungated'?'b-green':v.status==='gated'?'b-yellow':'b-red'}">${v.name}: ${v.status}</span>`).join("");
+}
 
-    <!-- 5. 1-HOUR ROUTINE & REVERSE LEADS -->
-    <section id="sec-reverse" class="section">
-      <div class="panel">
-        <div class="panel-title">⏱ 60-წუთიანი დღიური სამოქმედო ჩეკლისტი &amp; ტაიმერი</div>
-        <div class="timer-box">
-          <div>
-            <div class="timer-clock" id="r-timer-display">60:00</div>
-            <div class="kpi-sub" id="r-timer-phase">ფაზა 1 (0–15 წთ): Green/Watch დილების გადამოწმება კუპონებით</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="startRoutineTimer()">▶ დაწყება</button>
-            <button class="btn btn-yellow" onclick="pauseRoutineTimer()">⏸ პაუზა</button>
-            <button class="btn" onclick="resetRoutineTimer()">↺ თავიდან</button>
-          </div>
-        </div>
-        <div id="r-checklist"></div>
-      </div>
+function addBrandManual() {
+  const name = document.getElementById("newBrandName").value.trim();
+  const st = document.getElementById("newBrandStatus").value;
+  if (name) { setBrandStatus(name, st); document.getElementById("newBrandName").value = ""; }
+}
 
-      <div class="panel">
-        <div class="panel-title">
-          <span>🎯 Reverse Sourcing Leads (Amazon-ის გარეშე მაღალბრუნვიანი ASIN-ები)</span>
-          <span class="pill green" id="rev-summary-pill">0 ლიდი</span>
-        </div>
-        <div id="reverse-grid" class="cards-grid"></div>
-      </div>
+function calcStudio() {
+  const buy = parseFloat(document.getElementById("stBuy").value) || 0;
+  const amz = parseFloat(document.getElementById("stAmz").value) || 0;
+  const fees = parseFloat(document.getElementById("stFees").value) || 0;
+  const inb = parseFloat(document.getElementById("stInb").value) || 0;
+  const eff = calcEffective(buy, amz, fees, 0, inb);
+  document.getElementById("studioResult").innerHTML = `Effective Buy: $${eff.effBuy.toFixed(2)} | Effective Net: <span style="color:${eff.effNet>=4?'var(--green)':'var(--red)'}">$${eff.effNet.toFixed(2)}</span> | Effective ROI: ${eff.effRoi.toFixed(1)}%`;
+}
 
-      <div class="panel">
-        <div class="panel-title">📈 6-თვიანი ბიზნესგეგმის / კაპიტალის ზრდის ინტერაქტიული სიმულატორი</div>
-        <div class="form-grid" style="margin-bottom:14px;">
-          <div class="field"><label>საწყისი კაპიტალი ($)</label><input id="sim-cap" type="number" value="1000" oninput="calcGrowthPlan()" /></div>
-          <div class="field"><label>ბრუნვის დღეები (დღე)</label><input id="sim-days" type="number" value="21" min="7" max="90" oninput="calcGrowthPlan()" /></div>
-          <div class="field"><label>საშუალო ROI (%)</label><input id="sim-roi" type="number" value="26" step="1" oninput="calcGrowthPlan()" /></div>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr><th>თვე</th><th>საწყისი კაპიტალი</th><th>ბრუნვების რაოდენობა</th><th>თვიური წმინდა მოგება</th><th>საბოლოო კაპიტალი</th></tr>
-            </thead>
-            <tbody id="sim-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
+function calcSim() {
+  let cap = parseFloat(document.getElementById("simCap").value) || 0;
+  const roi = (parseFloat(document.getElementById("simRoi").value) || 0) / 100;
+  const reinv = (parseFloat(document.getElementById("simReinv").value) || 0) / 100;
+  let rows = "";
+  for (let m = 1; m <= 6; m++) {
+    const profit = cap * roi;
+    cap += profit * reinv;
+    rows += `<tr><td>თვე ${m}</td><td>$${profit.toFixed(2)}</td><td>$${cap.toFixed(2)}</td></tr>`;
+  }
+  document.getElementById("simTable").innerHTML = `<table><tr><th>პერიოდი</th><th>მოგება</th><th>კაპიტალი</th></tr>${rows}</table>`;
+}
 
-  <script>
-    let dealsData = { updated_at: null, rules: {}, stats: {}, keepa: {}, green_deals: [], watch_deals: [], reverse_leads: [] };
-    let scanHistory = [];
-    let cart = JSON.parse(localStorage.getItem("amz_cart_ledger") || "[]");
+function addCartManual() {
+  const asin = document.getElementById("cartAsin").value.trim();
+  const qty = parseFloat(document.getElementById("cartQty").value) || 1;
+  const vel = parseFloat(document.getElementById("cartVel").value) || 1;
+  if (!asin) return;
+  CART.push({ asin, title: asin, buyPrice: 0, qty, dailyVel: vel });
+  document.getElementById("cartAsin").value = "";
+  saveCart();
+}
 
-    const CHECKLIST_STEPS = [
-      "15 წთ: Green/Watch დილების გადამოწმება კუპონებით",
-      "25 წთ: Reverse Leads-ის Google Shopping/კუპონებით გადამოწმება",
-      "10 წთ: Amazon Seller Central-ში Ungating/IP შემოწმება",
-      "10 წთ: შესყიდვა და ჟურნალში გატარება"
-    ];
+function renderCart() {
+  document.getElementById("cntCart").textContent = CART.length;
+  const el = document.getElementById("cartTable");
+  if (!CART.length) { el.innerHTML = '<div class="meta" style="margin-top:10px">კალათა ცარიელია.</div>'; return; }
+  el.innerHTML = `<table><tr><th>ASIN / პროდუქტი</th><th>მარაგი</th><th>დღიური გაყიდვა</th><th>დარჩენილი დღეები</th><th>სტატუსი</th></tr>` +
+    CART.map((c, idx) => {
+      const days = c.dailyVel > 0 ? Math.round(c.qty / c.dailyVel) : 999;
+      const alert = days <= 14 ? '<span class="badge b-red">🚨 Restock Now</span>' : '<span class="badge b-green">OK</span>';
+      return `<tr><td>${c.title} (${c.asin})</td><td>${c.qty}</td><td>${c.dailyVel}/დღე</td><td>${days} დღე</td><td>${alert} <button class="btn" onclick="CART.splice(${idx},1);saveCart()">✕</button></td></tr>`;
+    }).join("") + `</table>`;
+}
 
-    function switchTab(tab) {
-      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === "sec-" + tab));
-    }
+function switchTab(name, btn) {
+  ACTIVE_TAB = name;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  ["live", "reverse", "vault", "studio", "cart"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+  });
+  renderCurrentTab();
+}
 
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-    }
+function renderCurrentTab() {
+  if (ACTIVE_TAB === "live") renderLive();
+  if (ACTIVE_TAB === "reverse") renderReverse();
+  if (ACTIVE_TAB === "vault") renderVault();
+  if (ACTIVE_TAB === "studio") { calcStudio(); calcSim(); }
+  if (ACTIVE_TAB === "cart") renderCart();
+}
 
-    async function loadDeals() {
-      try {
-        const res = await fetch("./deals.json?t=" + Date.now());
-        if (!res.ok) throw new Error("deals.json HTTP " + res.status);
-        dealsData = await res.json();
-      } catch (e) {
-        console.warn("Failed loading deals.json:", e);
-      }
-      updateHeaderMeta();
-      populateStoreFilter();
-      renderDeals();
-      renderReverseLeads();
-      renderAnalytics();
-    }
+function recalcAll() { renderCurrentTab(); calcStudio(); }
 
-    async function loadScanHistory() {
-      try {
-        const res = await fetch("./scan_history.json?t=" + Date.now());
-        if (!res.ok) throw new Error("No scan_history.json");
-        const data = await res.json();
-        if (Array.isArray(data)) scanHistory = data;
-      } catch (e) {
-        scanHistory = [];
-      }
-      renderAnalytics();
-    }
-
-    function refreshAll() {
-      loadDeals();
-      loadScanHistory();
-    }
-
-    function updateHeaderMeta() {
-      const upd = dealsData.updated_at ? new Date(dealsData.updated_at).toLocaleString() : "—";
-      document.getElementById("meta-updated").textContent = "განახლება: " + upd;
-      const k = dealsData.keepa || {};
-      document.getElementById("meta-keepa").textContent = k.enabled ? ("Keepa Tokens: " + (k.tokens_left ?? "—")) : "Keepa: OFF";
-      const st = dealsData.stats || {};
-      document.getElementById("kpi-scanned").textContent = st.total_scanned || 0;
-      document.getElementById("kpi-keepa").textContent = st.keepa_checked || 0;
-      document.getElementById("kpi-green").textContent = (dealsData.green_deals || []).length;
-      document.getElementById("kpi-watch").textContent = (dealsData.watch_deals || []).length;
-      const totalDeals = (dealsData.green_deals || []).length + (dealsData.watch_deals || []).length;
-      document.getElementById("nav-deals-count").textContent = totalDeals;
-      document.getElementById("nav-reverse-count").textContent = (dealsData.reverse_leads || []).length;
-    }
-
-    function populateStoreFilter() {
-      const all = [...(dealsData.green_deals || []), ...(dealsData.watch_deals || [])];
-      const sources = [...new Set(all.map(d => d.source).filter(Boolean))];
-      const sel = document.getElementById("f-store");
-      sel.innerHTML = '<option value="ALL">ყველა წყარო</option>' + sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-    }
-
-    function renderDeals() {
-      const tier = document.getElementById("f-tier").value;
-      const store = document.getElementById("f-store").value;
-      const q = document.getElementById("f-search").value.toLowerCase().trim();
-      const sort = document.getElementById("f-sort").value;
-
-      let list = [
-        ...(dealsData.green_deals || []).map(d => ({ ...d, _tier: "GREEN" })),
-        ...(dealsData.watch_deals || []).map(d => ({ ...d, _tier: "WATCH" }))
-      ];
-      if (tier !== "ALL") list = list.filter(d => d._tier === tier);
-      if (store !== "ALL") list = list.filter(d => d.source === store);
-      if (q) list = list.filter(d => (d.title || "").toLowerCase().includes(q));
-
-      list.sort((a, b) => {
-        if (sort === "roi") return (b.roi || 0) - (a.roi || 0);
-        if (sort === "buy") return (a.buy_price || 0) - (b.buy_price || 0);
-        return (b.net_profit || 0) - (a.net_profit || 0);
-      });
-
-      const grid = document.getElementById("deals-grid");
-      if (!list.length) {
-        grid.innerHTML = '<div class="empty">ამ ფილტრით დილები ვერ მოიძებნა.</div>';
-        return;
-      }
-      grid.innerHTML = list.map((d, idx) => {
-        const k = d.keepa || {};
-        const kInfo = k.found ? `ASIN: ${esc(k.asin)} • Drops30: ${k.drops30} • Offers: ${k.offers}` : `წყარო: ${esc(d.source)}`;
-        return `
-          <div class="deal-card tier-${d._tier}">
-            <div class="deal-head">
-              <div class="deal-title">${esc(d.title)}</div>
-              <span class="tier-tag ${d._tier}">${d._tier}</span>
-            </div>
-            <div class="kpi-sub">${kInfo}</div>
-            <div class="metrics-row">
-              <div><div class="m-label">Buy</div><div class="m-val">$${Number(d.buy_price || 0).toFixed(2)}</div></div>
-              <div><div class="m-label">Amazon</div><div class="m-val">$${Number(d.est_amz_price || 0).toFixed(2)}</div></div>
-              <div><div class="m-label">Profit</div><div class="m-val green">$${Number(d.net_profit || 0).toFixed(2)}</div></div>
-              <div><div class="m-label">ROI</div><div class="m-val yellow">${Number(d.roi || 0).toFixed(1)}%</div></div>
-            </div>
-            <div class="deal-actions">
-              <a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener">🔗 წყარო</a>
-              <a class="btn" href="${esc(d.amz_search_url)}" target="_blank" rel="noopener">📦 Amazon</a>
-              <a class="btn" href="${esc(d.keepa_search_url)}" target="_blank" rel="noopener">📈 Keepa</a>
-              <a class="btn" href="${esc(d.google_shop_url || '#')}" target="_blank" rel="noopener">🛒 Google</a>
-              <button class="btn btn-primary" onclick="sendDealToCalc(${idx}, '${d._tier}')">🧮 Calc</button>
-              <button class="btn btn-green" onclick="addDealToCart(${idx}, '${d._tier}')">🛒 +Cart</button>
-            </div>
-          </div>`;
-      }).join("");
-      window._renderedDeals = list;
-    }
-
-    function sendDealToCalc(idx) {
-      const d = (window._renderedDeals || [])[idx];
-      if (!d) return;
-      document.getElementById("c-asin").value = d.keepa?.asin || "";
-      document.getElementById("c-title").value = d.title || "";
-      document.getElementById("c-store").value = d.source || "";
-      document.getElementById("c-buy").value = Number(d.buy_price || 0).toFixed(2);
-      document.getElementById("c-sell").value = Number(d.est_amz_price || 0).toFixed(2);
-      document.getElementById("c-fba").value = Number(d.fba_fee || 4.55).toFixed(2);
-      document.getElementById("c-inbound").value = Number(d.inbound || 2.45).toFixed(2);
-      calcFBA();
-      switchTab("calc");
-    }
-
-    function addDealToCart(idx) {
-      const d = (window._renderedDeals || [])[idx];
-      if (!d) return;
-      cart.push({
-        asin: d.keepa?.asin || "N/A",
-        title: d.title,
-        store: d.source,
-        qty: 3,
-        buy: Number(d.buy_price || 0),
-        sell: Number(d.est_amz_price || 0),
-        profit: Number(d.net_profit || 0),
-        status: "Planned"
-      });
-      saveCart();
-    }
-
-    function calcFBA() {
-      const buy = parseFloat(document.getElementById("c-buy").value) || 0;
-      const sell = parseFloat(document.getElementById("c-sell").value) || 0;
-      const disc = parseFloat(document.getElementById("c-disc").value) || 0;
-      const tax = parseFloat(document.getElementById("c-tax").value) || 0;
-      const fba = parseFloat(document.getElementById("c-fba").value) || 0;
-      const refPct = parseFloat(document.getElementById("c-ref").value) || 15;
-      const inbound = parseFloat(document.getElementById("c-inbound").value) || 0;
-      const qty = parseInt(document.getElementById("c-qty").value) || 1;
-
-      const effBuy = buy * (1 - disc / 100) * (1 + tax / 100);
-      const landed = effBuy + inbound;
-      const referral = sell * (refPct / 100);
-      const profit = sell - referral - fba - landed;
-      const roi = landed > 0 ? (profit / landed) * 100 : 0;
-      const margin = sell > 0 ? (profit / sell) * 100 : 0;
-      const breakeven = (landed + fba) / (1 - refPct / 100);
-
-      const pEl = document.getElementById("out-profit");
-      pEl.textContent = "$" + profit.toFixed(2);
-      pEl.style.color = profit >= 4 ? "var(--green)" : (profit > 0 ? "var(--yellow)" : "var(--red)");
-      document.getElementById("out-roi").textContent = roi.toFixed(1) + "%";
-      document.getElementById("out-margin").textContent = margin.toFixed(1) + "%";
-      document.getElementById("out-total").textContent = "$" + (profit * qty).toFixed(2);
-      document.getElementById("out-details").textContent = `Landed Cost: $${landed.toFixed(2)} | Breakeven Sell: $${breakeven.toFixed(2)}`;
-      return { buy: effBuy, sell, profit, qty };
-    }
-
-    function addCalcToCart() {
-      const m = calcFBA();
-      cart.push({
-        asin: document.getElementById("c-asin").value || "N/A",
-        title: document.getElementById("c-title").value || "Custom Item",
-        store: document.getElementById("c-store").value || "Manual",
-        qty: m.qty,
-        buy: Number(m.buy.toFixed(2)),
-        sell: Number(m.sell.toFixed(2)),
-        profit: Number(m.profit.toFixed(2)),
-        status: "Planned"
-      });
-      saveCart();
-      switchTab("cart");
-    }
-
-    function saveCart() {
-      localStorage.setItem("amz_cart_ledger", JSON.stringify(cart));
-      renderCartAndLedger();
-    }
-
-    function toggleCartStatus(i) {
-      const order = ["Planned", "Purchased", "Shipped"];
-      const cur = order.indexOf(cart[i].status);
-      cart[i].status = order[(cur + 1) % order.length];
-      saveCart();
-    }
-
-    function removeCartItem(i) {
-      cart.splice(i, 1);
-      saveCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      saveCart();
-    }
-
-    function renderCartAndLedger() {
-      document.getElementById("nav-cart-count").textContent = cart.length;
-      document.getElementById("cart-items").textContent = cart.length;
-      let cap = 0, prof = 0;
-      cart.forEach(c => { cap += (c.buy * c.qty); prof += (c.profit * c.qty); });
-      document.getElementById("cart-cap").textContent = "$" + cap.toFixed(2);
-      document.getElementById("cart-prof").textContent = "$" + prof.toFixed(2);
-
-      const body = document.getElementById("cart-body");
-      if (!cart.length) {
-        body.innerHTML = '<tr><td colspan="8" class="empty">კალათა ცარიელია</td></tr>';
-        return;
-      }
-      body.innerHTML = cart.map((c, i) => `
-        <tr>
-          <td><strong>${esc(c.title)}</strong><div class="kpi-sub">${esc(c.asin)}</div></td>
-          <td>${esc(c.store)}</td>
-          <td>${c.qty}</td>
-          <td>$${Number(c.buy).toFixed(2)}</td>
-          <td>$${Number(c.sell).toFixed(2)}</td>
-          <td style="color:var(--green)">$${(c.profit * c.qty).toFixed(2)}</td>
-          <td><button class="btn" onclick="toggleCartStatus(${i})">${esc(c.status)}</button></td>
-          <td><button class="btn btn-red" onclick="removeCartItem(${i})">✕</button></td>
-        </tr>`).join("");
-    }
-
-    function renderAnalytics() {
-      const st = dealsData.stats || {};
-      const k = dealsData.keepa || {};
-      document.getElementById("analytics-summary").innerHTML = `
-        <div class="kpi-card"><div class="kpi-label">ბოლო სკანირება</div><div class="kpi-val">${st.total_scanned || 0}</div></div>
-        <div class="kpi-card"><div class="kpi-label">კანდიდატები</div><div class="kpi-val">${st.candidates || 0}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Reverse Leads</div><div class="kpi-val" style="color:var(--purple)">${st.reverse_count || (dealsData.reverse_leads || []).length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Keepa Tokens</div><div class="kpi-val" style="color:var(--blue)">${k.tokens_left ?? 0}</div></div>
-      `;
-
-      const hBody = document.getElementById("history-body");
-      if (!scanHistory.length) {
-        hBody.innerHTML = '<tr><td colspan="7" class="empty">scan_history.json ჯერ არ არის შექმნილი (გაუშვით სკანერი).</td></tr>';
-        return;
-      }
-      const maxScan = Math.max(...scanHistory.map(h => h.scanned || 1), 1);
-      hBody.innerHTML = [...scanHistory].reverse().slice(0, 30).map(h => {
-        const pct = Math.min(100, Math.round(((h.scanned || 0) / maxScan) * 100));
-        return `
-          <tr>
-            <td>${esc((h.timestamp || "").replace("T", " ").replace("Z", ""))}</td>
-            <td>${h.scanned || 0}</td>
-            <td style="color:var(--green)"><strong>${h.passed || 0}</strong></td>
-            <td style="color:var(--yellow)">${h.watchlist || 0}</td>
-            <td style="color:var(--purple)">${h.reverse_count || 0}</td>
-            <td>${h.tokens_left ?? "—"}</td>
-            <td><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></td>
-          </tr>`;
-      }).join("");
-    }
-
-    function renderReverseLeads() {
-      const leads = dealsData.reverse_leads || [];
-      document.getElementById("rev-summary-pill").textContent = leads.length + " ლიდი";
-      const grid = document.getElementById("reverse-grid");
-      if (!leads.length) {
-        grid.innerHTML = '<div class="empty">Reverse Sourcing ლიდები ჯერ არ არის. გაუშვით სკანერი (საჭიროა Keepa > 300 ტოკენი).</div>';
-        return;
-      }
-      grid.innerHTML = leads.map((r, idx) => {
-        const code = r.upc || r.ean || "";
-        const upcUrl = code ? ("https://" + "www." + "google.com/search?tbm=shop&q=" + encodeURIComponent(code)) : "";
-        return `
-          <div class="deal-card tier-REVERSE">
-            <div class="deal-head">
-              <div class="deal-title">${esc(r.title)}</div>
-              <span class="tier-tag REVERSE">NO AMZ</span>
-            </div>
-            <div class="kpi-sub">ASIN: ${esc(r.asin)} ${r.brand ? "• " + esc(r.brand) : ""} ${code ? "• UPC/EAN: " + esc(code) : ""}</div>
-            <div class="max-buy-box">
-              <span>🎯 Max Buy ფასი (≥$4.50 &amp; ≥22% ROI):</span>
-              <strong>≤ $${Number(r.max_buy || 0).toFixed(2)}</strong>
-            </div>
-            <div class="metrics-row">
-              <div><div class="m-label">Amazon BB</div><div class="m-val">$${Number(r.bb_price || 0).toFixed(2)}</div></div>
-              <div><div class="m-label">Drops/30d</div><div class="m-val green">${r.drops30 || 0}</div></div>
-              <div><div class="m-label">Offers</div><div class="m-val">${r.offers || 0}</div></div>
-              <div><div class="m-label">Base FBA</div><div class="m-val">$${Number(r.base_fba || 0).toFixed(2)}</div></div>
-            </div>
-            <div class="deal-actions">
-              <a class="btn btn-primary" href="${esc(r.google_shop_url)}" target="_blank" rel="noopener">🛒 Google Shopping</a>
-              ${upcUrl ? `<a class="btn" href="${esc(upcUrl)}" target="_blank" rel="noopener">🔍 UPC ძებნა</a>` : ""}
-              <a class="btn" href="${esc(r.amz_url)}" target="_blank" rel="noopener">📦 Amazon</a>
-              <a class="btn" href="${esc(r.keepa_url)}" target="_blank" rel="noopener">📈 Keepa</a>
-              <button class="btn btn-green" onclick="sendReverseToCalc(${idx})">🧮 FBA Calc-ში გადატანა</button>
-            </div>
-          </div>`;
-      }).join("");
-    }
-
-    function sendReverseToCalc(idx) {
-      const r = (dealsData.reverse_leads || [])[idx];
-      if (!r) return;
-      document.getElementById("c-asin").value = r.asin || "";
-      document.getElementById("c-title").value = r.title || "";
-      document.getElementById("c-store").value = "Reverse Sourcing";
-      document.getElementById("c-buy").value = Number(r.max_buy || 0).toFixed(2);
-      document.getElementById("c-sell").value = Number(r.bb_price || 0).toFixed(2);
-      document.getElementById("c-fba").value = Number(r.base_fba || 4.55).toFixed(2);
-      document.getElementById("c-inbound").value = Number(r.inbound || 2.45).toFixed(2);
-      calcFBA();
-      switchTab("calc");
-    }
-
-    // 60-Minute Timer & Checklist
-    let timerSec = 3600;
-    let timerInterval = null;
-    function updateTimerUI() {
-      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
-      const s = String(timerSec % 60).padStart(2, "0");
-      document.getElementById("r-timer-display").textContent = m + ":" + s;
-      const elapsed = 3600 - timerSec;
-      let phase = "ფაზა 1 (0–15 წთ): Green/Watch დილების გადამოწმება კუპონებით";
-      if (elapsed >= 3000) phase = "ფაზა 4 (50–60 წთ): შესყიდვა და ჟურნალში გატარება";
-      else if (elapsed >= 2400) phase = "ფაზა 3 (40–50 წთ): Amazon Seller Central-ში Ungating/IP შემოწმება";
-      else if (elapsed >= 900) phase = "ფაზა 2 (15–40 წთ): Reverse Leads-ის Google Shopping/კუპონებით გადამოწმება";
-      document.getElementById("r-timer-phase").textContent = phase;
-    }
-    function startRoutineTimer() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        if (timerSec > 0) { timerSec--; updateTimerUI(); }
-        else { pauseRoutineTimer(); }
-      }, 1000);
-    }
-    function pauseRoutineTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-    function resetRoutineTimer() {
-      pauseRoutineTimer();
-      timerSec = 3600;
-      updateTimerUI();
-    }
-    function renderChecklist() {
-      const saved = JSON.parse(localStorage.getItem("amz_routine_checks") || "{}");
-      document.getElementById("r-checklist").innerHTML = CHECKLIST_STEPS.map((label, i) => `
-        <label class="checklist-item ${saved[i] ? "done" : ""}">
-          <input type="checkbox" ${saved[i] ? "checked" : ""} onchange="toggleCheck(${i}, this.checked)" />
-          <span>${esc(label)}</span>
-        </label>`).join("");
-    }
-    function toggleCheck(i, val) {
-      const saved = JSON.parse(localStorage.getItem("amz_routine_checks") || "{}");
-      saved[i] = val;
-      localStorage.setItem("amz_routine_checks", JSON.stringify(saved));
-      renderChecklist();
-    }
-
-    // 6-Month Capital Growth Simulator
-    function calcGrowthPlan() {
-      let cap = parseFloat(document.getElementById("sim-cap").value) || 1000;
-      const days = Math.max(7, parseFloat(document.getElementById("sim-days").value) || 21);
-      const roi = (parseFloat(document.getElementById("sim-roi").value) || 26) / 100;
-      const cyclesPerMonth = 30 / days;
-      const rows = [];
-      for (let m = 1; m <= 6; m++) {
-        const start = cap;
-        const end = start * Math.pow(1 + roi, cyclesPerMonth);
-        const profit = end - start;
-        rows.push(`<tr>
-          <td>თვე ${m}</td>
-          <td>$${start.toFixed(2)}</td>
-          <td>${cyclesPerMonth.toFixed(2)}x</td>
-          <td style="color:var(--green)">+$${profit.toFixed(2)}</td>
-          <td><strong>$${end.toFixed(2)}</strong></td>
-        </tr>`);
-        cap = end;
-      }
-      document.getElementById("sim-body").innerHTML = rows.join("");
-    }
-
-    // Init
-    calcFBA();
-    renderCartAndLedger();
-    renderChecklist();
-    updateTimerUI();
-    calcGrowthPlan();
-    refreshAll();
-  </script>
+fetch("deals.json?t=" + Date.now())
+  .then(r => r.json())
+  .then(d => {
+    DATA = d;
+    document.getElementById("metaLine").textContent = "განახლდა: " + (d.updated_at || "—") + " | Scanned: " + ((d.stats || {}).total_scanned || 0);
+    document.getElementById("tokenBadge").textContent = "Keepa Tokens: " + ((d.keepa || {}).tokens_left ?? "—");
+    renderLive();
+    renderReverse();
+    renderVault();
+    renderCart();
+    calcStudio();
+    calcSim();
+  })
+  .catch(() => {
+    document.getElementById("metaLine").textContent = "deals.json ჯერ არ არის ჩატვირთული.";
+  });
+</script>
 </body>
 </html>
