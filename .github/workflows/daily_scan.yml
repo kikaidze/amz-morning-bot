@@ -2,8 +2,9 @@ name: Daily AMZ Morning Scanner
 
 on:
   schedule:
-    - cron: '0 16 * * *'
-    - cron: '30 22 * * *'
+    - cron: '0 13 * * *'
+    - cron: '0 18 * * *'
+    - cron: '0 23 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,12 +32,13 @@ jobs:
           KEEPA_API_KEY: ${{ secrets.KEEPA_API_KEY }}
         run: python scanner.py
 
-      - name: Save live deals.json & history to repository
+      - name: Commit & Push Updated Deals JSON
         run: |
           git config user.name "amz-scanner-bot"
           git config user.email "actions@github.com"
           git pull --rebase origin main || true
           git add -f deals.json daily_deals.csv seen_deals.json || true
+          [ -f scan_history.json ] && git add -f scan_history.json || true
           git diff --staged --quiet || git commit -m "Auto-update live Keepa deals feed"
           git push origin main
 
