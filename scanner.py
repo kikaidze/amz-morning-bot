@@ -1,5 +1,6 @@
 import os
 import csv
+import time
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -10,18 +11,19 @@ import re
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
-KEEPA_KEY = os.environ.get("KEEPA_API_KEY", "")
+KEEPA_KEY = os.environ.get("KEEPA_API_KEY", "").strip()
 
-PREP_COST = 1.25
+PREP_COST = 1.65
 UPS_COST = 0.45
+PLACEMENT_FEE = 0.35
+
 MIN_AMZ_PRICE = 18.00
 MIN_NET_PROFIT = 4.00
 MIN_ROI = 18.0
 MAX_BUDGET_PER_ITEM = 250.0
-MAX_BUY_PRICE = 24.00
+MAX_BUY_PRICE = 28.00
 HISTORY_FILE = "seen_deals.json"
 
-# 1. Amazon-ის საკუთარი აქციების მკაცრი ბლოკი (Amazon-იდან Amazon FBA-ზე გადაყიდვა აკრძალულია!)
 AMAZON_DEAL_SIGNALS = [
     "at amazon", "on amazon", "amazon:", "amazon has", "amazon offers",
     "w/ prime", "with prime", "prime members", "prime exclusive", "free shipping w/ prime",
@@ -30,9 +32,9 @@ AMAZON_DEAL_SIGNALS = [
     "amazon basics", "amazonbasics", "amazon resale", "amazon warehouse", "whole foods", "woot"
 ]
 
-# 2. კატეგორიის, გაბარიტების, სითხე/მინის, სეზონური, Hazmat/ბატარეის და მეორადი საქონლის ბლოკი
 BLOCKED_KEYWORDS = [
-    "booties", "bootie", "doordash", "uber eats", "instacart", "grubhub", "amex", "american express", "chase offer", "statement credit", "spend $", "off $", "cash back", "cashback",
+    "booties", "bootie", "doordash", "uber eats", "instacart", "grubhub", "amex",
+    "american express", "chase offer", "statement credit", "spend $", "off $", "cash back", "cashback",
     "refurbished", "renewed", "used", "pre-owned", "without tags", "open box", "scratch and dent",
     "blemished", "factory reconditioned", "reconditioned",
     "sunglasses", "t-shirt", "shirt", "sneakers", "jeans", "hoodie", "shoes", "boots", "sandals",
@@ -41,7 +43,7 @@ BLOCKED_KEYWORDS = [
     "underwear", "boxer", "briefs", "bra ", "bras ", "lingerie", "pajama", "robe", "dress",
     "skirt", "blouse", "jersey", "hat ", "cap ", "beanie", "gloves", "scarf", "belt", "wallet",
     "handbag", "purse", "backpack", "luggage", "suitcase", "watch", "jewelry", "necklace",
-    "bracelet", "earrings", "ring ", "nfl ", "nba", "mlb", "nhl", "ncaa", "apparel",
+    "bracelet", "earrings", "ring ", "nfl ", "nba ", "mlb ", "nhl ", "ncaa", "apparel",
     "smartwatch", "smart watch", "lithium", "power bank", "powerbank", "battery", "batteries",
     "rechargeable", "charger", "charging", "usb-c", "usb c", "power strip", "surge protector",
     "earbuds", "headphones", "headset", "speaker", "soundbar", "bluetooth", "router", "modem",
@@ -73,7 +75,6 @@ BLOCKED_KEYWORDS = [
     "bogo", "buy one get one", "earn $", "kohl's cash", "kohls cash", "walgreens cash"
 ]
 
-# 3. 200+ მაღაზიების საკუთარი ექსკლუზიური (Store Brands) და მკაცრი Gated/IP Private Label ბრენდები
 BLOCKED_BRANDS = [
     "sedona", "sedona kitchen", "tools of the trade", "cellar", "the cellar", "martha stewart",
     "hotel collection", "charter club", "style & co", "inc international", "alfani", "club room",
@@ -110,7 +111,6 @@ BLOCKED_BRANDS = [
     "neutrogena", "olaplex", "ordinary"
 ]
 
-# 4. რეალური საცალო მაღაზიების იდენტიფიკატორები (მოწმდება მკაცრად სათაურში, URL-ში ან პირველ წინადადებაში)
 RETAIL_STORES = {
     "Walmart": ["walmart", "wm "],
     "Target": ["target"],
@@ -258,17 +258,17 @@ def estimate_weight_tier(title_low):
 def calc_fba_metrics(buy_price, est_amz_price, base_fba=4.45):
     fba_eff = base_fba * 1.035
     referral = est_amz_price * 0.15
-    landed = buy_price + PREP_COST + UPS_COST
+    landed = buy_price + PREP_COST + UPS_COST + PLACEMENT_FEE
     net_profit = est_amz_price - referral - fba_eff - landed
     roi = (net_profit / landed) * 100 if landed > 0 else 0
-    safe_qty = min(15, max(1, int(MAX_BUDGET_PER_ITEM // buy_price))) if buy_price > 0 else 1
+    safe_qty = min(12, max(3, int(MAX_BUDGET_PER_ITEM // buy_price))) if buy_price > 0 else 3
     return round(net_profit, 2), round(roi, 1), safe_qty
 
 
 def make_clean_amz_query(title):
     t = re.sub(r"\$[0-9]+(?:\.[0-9]{1,2})?.*", "", title)
     t = re.sub(
-        r"(?i)\b(walmart|wm|target|home depot|homedepot|lowe's|lowes|kohl's|kohls|walgreens|cvs|staples|office depot|macy's|macys|ulta|chewy|petsmart|petco|ace hardware|menards|free shipping|free s&h|free store pickup|clearance|sale|deal|off|w/|with|coupon|select|various|more options)\b",
+        r"(?i)\b(walmart|wm|target|home depot|homedepot|lowe's|lowes|kohl's|kohls|walgreens|cvs|staples|office depot|macy's|macys|ulta|chewy|petsmart|petco|ace hardware|menards|tractor supply|wayfair|free shipping|free s&h|free store pickup|clearance|sale|deal|off|w/|with|coupon|select|various|more options)\b",
         " ",
         t
     )
@@ -277,8 +277,8 @@ def make_clean_amz_query(title):
     return " ".join(words) if words else title[:40]
 
 
-def score_candidate(title_low, roi, orig_price, buy_price, is_new):
-    score = roi
+def score_candidate(title_low, roi, orig_price, buy_price, is_new, drops30=0):
+    score = roi + min(40, drops30 * 0.3)
     for sig in FRIENDLY_SIGNALS:
         if sig in title_low:
             score += 28
@@ -292,39 +292,126 @@ def score_candidate(title_low, roi, orig_price, buy_price, is_new):
     return score
 
 
-def query_keepa_live(search_term):
+def extract_pack_count(text_low):
+    m = re.search(r'\b([2-9]|1[0-9]|2[0-4])\s*-?\s*(?:pack|pk|ct|count)\b', text_low or "")
+    return int(m.group(1)) if m else 1
+
+
+def query_keepa_live(search_term, deal_title_low, buy_price, keepa_stats):
     if not KEEPA_KEY or not search_term:
         return None
     try:
         q = urllib.parse.quote(search_term)
         url = f"https://api.keepa.com/search?key={KEEPA_KEY}&domain=1&type=product&term={q}&stats=90"
         req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             raw = resp.read()
             if resp.info().get("Content-Encoding") == "gzip":
                 raw = gzip.decompress(raw)
         data = json.loads(raw.decode("utf-8"))
+        tokens_left = data.get("tokensLeft", 0)
+        keepa_stats["queries"] += 1
+        keepa_stats["tokens_left"] = tokens_left
+
+        if tokens_left is not None and tokens_left < 15:
+            time.sleep(3.5)
+
+        deal_pack = extract_pack_count(deal_title_low)
         products = data.get("products") or []
-        for p in products[:3]:
+
+        for p in products[:4]:
             asin = p.get("asin", "")
+            amz_title = (p.get("title") or "").strip()
+            amz_title_low = amz_title.lower()
+            if not asin or not amz_title:
+                continue
+
+            amz_pack = p.get("packageQuantity") or extract_pack_count(amz_title_low)
+            try:
+                amz_pack = int(amz_pack) if int(amz_pack) > 0 else 1
+            except Exception:
+                amz_pack = 1
+            if amz_pack > deal_pack and deal_pack == 1:
+                continue
+
             stats = p.get("stats") or {}
             current = stats.get("current") or []
-            amz_direct = current[0] if len(current) > 0 else -1
-            new_3p = current[1] if len(current) > 1 else -1
-            buy_box = current[18] if len(current) > 18 else -1
-            sales_drops = stats.get("salesRankDrops30", 0)
-            if amz_direct and amz_direct > 0:
+            avg90 = stats.get("avg90") or []
+            oos_pct = stats.get("outOfStockPercentageInInterval") or []
+
+            amz_now = current[0] if len(current) > 0 else -1
+            amz_oos90 = oos_pct[0] if len(oos_pct) > 0 else 100
+            if (amz_now is not None and amz_now > 0) or (amz_oos90 is not None and 0 <= amz_oos90 < 65):
+                keepa_stats["rejected_amz_seller"] += 1
                 continue
-            real_cents = buy_box if (buy_box and buy_box > 0) else new_3p
-            if real_cents and real_cents >= int(MIN_AMZ_PRICE * 100):
+
+            drops30 = stats.get("salesRankDrops30", 0) or 0
+            if drops30 < 25:
+                keepa_stats["rejected_slow"] += 1
+                continue
+
+            offers_now = current[11] if len(current) > 11 else -1
+            if offers_now is not None and offers_now != -1 and (offers_now < 3 or offers_now > 26):
+                keepa_stats["rejected_offers"] += 1
+                continue
+
+            bb_now = current[18] if (len(current) > 18 and current[18] and current[18] > 0) else (current[1] if len(current) > 1 else -1)
+            bb_avg90 = avg90[18] if (len(avg90) > 18 and avg90[18] and avg90[18] > 0) else (avg90[1] if len(avg90) > 1 else bb_now)
+            if not bb_now or bb_now <= 0:
+                keepa_stats["rejected_price"] += 1
+                continue
+
+            safe_cents = min(bb_now, bb_avg90) if (bb_avg90 and bb_avg90 > 0) else bb_now
+            safe_amz_price = round(safe_cents / 100.0, 2)
+            now_amz_price = round(bb_now / 100.0, 2)
+            avg90_amz_price = round(bb_avg90 / 100.0, 2) if (bb_avg90 and bb_avg90 > 0) else now_amz_price
+
+            if safe_amz_price < MIN_AMZ_PRICE:
+                keepa_stats["rejected_price"] += 1
+                continue
+
+            pkg_grams = p.get("packageWeight") or 0
+            pkg_lb = round(pkg_grams / 453.59, 2) if pkg_grams > 0 else 1.15
+            if pkg_lb > 3.5:
+                continue
+            if pkg_lb <= 1.0:
+                real_base_fba, tier_label = 4.35, f"{pkg_lb:.1f} lb მსუბუქი"
+            elif pkg_lb <= 2.0:
+                real_base_fba, tier_label = 4.95, f"{pkg_lb:.1f} lb სტანდარტ."
+            else:
+                real_base_fba, tier_label = 5.65, f"{pkg_lb:.1f} lb საშუალო"
+
+            net, roi, qty = calc_fba_metrics(buy_price, safe_amz_price, base_fba=real_base_fba)
+            if net >= MIN_NET_PROFIT and roi >= MIN_ROI:
                 return {
                     "asin": asin,
-                    "amz_price": round(real_cents / 100.0, 2),
-                    "drops30": sales_drops
+                    "amz_title": amz_title[:80],
+                    "amz_price": safe_amz_price,
+                    "now_price": now_amz_price,
+                    "avg90_price": avg90_amz_price,
+                    "drops30": drops30,
+                    "offers": offers_now if (offers_now and offers_now > 0) else 3,
+                    "base_fba": real_base_fba,
+                    "tier_label": tier_label
                 }
+            else:
+                keepa_stats["rejected_price"] += 1
     except Exception as e:
-        print(f"Keepa lookup note: {e}")
+        print(f"Keepa lookup note ({search_term}): {e}")
     return None
+
+
+def verify_keepa_connection():
+    if not KEEPA_KEY:
+        return False, 0
+    try:
+        url = f"https://api.keepa.com/token?key={KEEPA_KEY}"
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+        return True, info.get("tokensLeft", 0)
+    except Exception as e:
+        print(f"Keepa token check error: {e}")
+        return False, 0
 
 
 def build_feed_urls():
@@ -336,8 +423,8 @@ def build_feed_urls():
         sd + "q=target+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=walgreens+OR+cvs+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=kohls+OR+staples+OR+officedepot+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=homedepot+OR+lowes+OR+menards+-amazon&searcharea=deals&searchin=first&rss=1",
-        sd + "q=petsmart+OR+petco+OR+chewy+OR+ulta+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=homedepot+OR+lowes+OR+menards+OR+ace+-amazon&searcharea=deals&searchin=first&rss=1",
+        sd + "q=petsmart+OR+petco+OR+chewy+OR+ulta+OR+macys+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=filter+OR+refill+OR+cartridge+OR+replacement+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=3m+OR+scotch+OR+command+OR+oxo+OR+rubbermaid+OR+brita+OR+bissell+-amazon&searcharea=deals&searchin=first&rss=1",
         sd + "q=gillette+OR+oral-b+OR+swiffer+OR+scrub+OR+sharpie+OR+gorilla+-amazon&searcharea=deals&searchin=first&rss=1",
@@ -356,7 +443,20 @@ def strip_html(raw_html):
 
 def fetch_rss_deals():
     seen_history = set(load_seen_history())
-    candidates = []
+    keepa_ok, start_tokens = verify_keepa_connection()
+    keepa_stats = {
+        "active": keepa_ok,
+        "start_tokens": start_tokens,
+        "tokens_left": start_tokens,
+        "queries": 0,
+        "rejected_price": 0,
+        "rejected_amz_seller": 0,
+        "rejected_slow": 0,
+        "rejected_offers": 0
+    }
+
+    raw_leads = []
+    seen_raw_keys = set()
     stats = {"scanned": 0, "amz_blocked": 0, "rule_blocked": 0, "passed": 0}
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
@@ -406,122 +506,151 @@ def fetch_rss_deals():
                 if buy_price is None:
                     continue
 
-                base_fba, weight_label = estimate_weight_tier(title_low)
-                clean_q = make_clean_amz_query(title)
-                amz_search_url = "https://www.amazon.com/s?k=" + urllib.parse.quote_plus(clean_q)
-
-                live_data = query_keepa_live(clean_q) if KEEPA_KEY else None
-                if KEEPA_KEY and not live_data:
-                    continue
-
-                if live_data:
-                    amz_price = live_data["amz_price"]
-                    asin = live_data["asin"]
-                    amz_search_url = f"https://www.amazon.com/dp/{asin}"
-                else:
-                    landed = buy_price + PREP_COST + UPS_COST
-                    fba_eff = base_fba * 1.035
-                    req_profit = max(MIN_NET_PROFIT, round(landed * (MIN_ROI / 100.0), 2))
-                    amz_price = max(MIN_AMZ_PRICE, round((landed + fba_eff + req_profit) / 0.85, 2))
-                    asin = "CHECK"
-
-                if orig_price and orig_price < (amz_price * 0.82):
-                    stats["rule_blocked"] += 1
-                    continue
-
-                net, roi, qty = calc_fba_metrics(buy_price, amz_price, base_fba=base_fba)
-                if net < MIN_NET_PROFIT or roi < MIN_ROI:
-                    continue
-
                 clean_key = re.sub(r"[^a-z0-9]", "", title_low)[:34]
-                is_new = clean_key not in seen_history
-                prio = score_candidate(title_low, roi, orig_price, buy_price, is_new)
+                if clean_key in seen_raw_keys:
+                    continue
+                seen_raw_keys.add(clean_key)
 
-                candidates.append({
+                raw_leads.append({
                     "key": clean_key,
-                    "is_new": is_new,
                     "store": store_name,
                     "title": title[:92],
-                    "clean_q": clean_q,
-                    "asin": asin,
+                    "title_low": title_low,
                     "buy": buy_price,
                     "orig": orig_price,
-                    "target_amz": amz_price,
-                    "fba_tier": weight_label,
-                    "net": net,
-                    "roi": roi,
-                    "qty": qty,
-                    "link": link,
-                    "amz_url": amz_search_url,
-                    "score": prio
+                    "link": link
                 })
         except Exception as e:
             print(f"Feed warning: {e}")
 
+    candidates = []
+    for lead in raw_leads[:40]:
+        title = lead["title"]
+        title_low = lead["title_low"]
+        buy_price = lead["buy"]
+        orig_price = lead["orig"]
+        clean_q = make_clean_amz_query(title)
+
+        if keepa_ok:
+            live_data = query_keepa_live(clean_q, title_low, buy_price, keepa_stats)
+            if not live_data:
+                continue
+            amz_price = live_data["amz_price"]
+            asin = live_data["asin"]
+            base_fba = live_data["base_fba"]
+            weight_label = live_data["tier_label"]
+            drops30 = live_data["drops30"]
+            offers = live_data["offers"]
+            now_price = live_data["now_price"]
+            avg90_price = live_data["avg90_price"]
+            amz_title = live_data["amz_title"]
+            amz_search_url = f"https://www.amazon.com/dp/{asin}"
+        else:
+            base_fba, weight_label = estimate_weight_tier(title_low)
+            landed = buy_price + PREP_COST + UPS_COST + PLACEMENT_FEE
+            fba_eff = base_fba * 1.035
+            req_profit = max(MIN_NET_PROFIT, round(landed * (MIN_ROI / 100.0), 2))
+            amz_price = max(MIN_AMZ_PRICE, round((landed + fba_eff + req_profit) / 0.85, 2))
+            if orig_price and orig_price < (amz_price * 0.82):
+                continue
+            asin = "CHECK"
+            drops30 = 0
+            offers = 0
+            now_price = amz_price
+            avg90_price = amz_price
+            amz_title = ""
+            amz_search_url = "https://www.amazon.com/s?k=" + urllib.parse.quote_plus(clean_q)
+
+        net, roi, qty = calc_fba_metrics(buy_price, amz_price, base_fba=base_fba)
+        if net < MIN_NET_PROFIT or roi < MIN_ROI:
+            continue
+
+        is_new = lead["key"] not in seen_history
+        prio = score_candidate(title_low, roi, orig_price, buy_price, is_new, drops30=drops30)
+
+        candidates.append({
+            "key": lead["key"],
+            "is_new": is_new,
+            "store": lead["store"],
+            "title": title,
+            "amz_title": amz_title,
+            "clean_q": clean_q,
+            "asin": asin,
+            "buy": buy_price,
+            "orig": orig_price,
+            "target_amz": amz_price,
+            "now_price": now_price,
+            "avg90_price": avg90_price,
+            "drops30": drops30,
+            "offers": offers,
+            "fba_tier": weight_label,
+            "net": net,
+            "roi": roi,
+            "qty": qty,
+            "link": lead["link"],
+            "amz_url": amz_search_url,
+            "score": prio
+        })
+
     candidates.sort(key=lambda x: (1 if x["is_new"] else 0, x["score"]), reverse=True)
-
-    seen_now = set()
-    unique = []
-    for c in candidates:
-        if c["key"] not in seen_now:
-            seen_now.add(c["key"])
-            unique.append(c)
-
-    top_deals = unique[:8]
+    top_deals = candidates[:8]
     stats["passed"] = len(top_deals)
 
     updated_history = list(seen_history) + [d["key"] for d in top_deals if d["key"] not in seen_history]
     save_seen_history(updated_history)
-    return top_deals, stats
+    return top_deals, stats, keepa_stats
 
 
 def save_csv_for_desktop_app(deals):
     with open("daily_deals.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["store", "title", "asin", "buy", "amz", "fba", "sales", "amzSeller", "clean_query"])
+        writer.writerow(["store", "title", "asin", "buy", "amz", "fba", "sales30", "offers", "clean_query"])
         for i, d in enumerate(deals, 1):
             asin_val = d["asin"] if d["asin"] != "CHECK" else f"CHECK-{i}"
-            writer.writerow([d["store"], d["title"], asin_val, d["buy"], d["target_amz"], 4.50, 200, "false", d["clean_q"]])
+            writer.writerow([d["store"], d["title"], asin_val, d["buy"], d["target_amz"], 4.95, d["drops30"], d["offers"], d["clean_q"]])
 
 
-def send_telegram_report(deals, stats):
-    mode_label = "🟢 Keepa API Live" if KEEPA_KEY else "🟡 Smart Pre-Launch v4 Ultra (14 არხი)"
-    price_col_label = "Amz ფასი" if KEEPA_KEY else "საჭირო Amz"
-    filtered_count = max(0, stats["scanned"] - stats["passed"])
+def send_telegram_report(deals, stats, keepa_stats):
+    if keepa_stats["active"]:
+        mode_label = f"🟢 Keepa API LIVE (5-დონიანი ფილტრი | ტოკენი: {keepa_stats['tokens_left']})"
+    else:
+        mode_label = "🟡 Pre-Launch Fallback (ჩასვი KEEPA_API_KEY GitHub Secrets-ში)"
+
     lines = [
-        "🌅 <b>AMZ დილის ავტო-სკანერი v4 Ultra</b>",
+        "🌅 <b>AMZ დილის ავტო-სკანერი v5 Keepa LIVE</b>",
         f"რეჟიმი: {html_escape(mode_label)}",
-        f"📊 სკანირდა: <code>{stats['scanned']}</code> პოსტი | დაიბლოკა: <code>{filtered_count}</code> ხაფანგი",
-        "🛡️ <b>აქტიური ფარი:</b> დაბლოკილია Amazon-ის შიდა აქციები, Macy's/Store ბრენდები (Sedona/Insignia), მძიმე სითხეები (36oz+), მინა და Pampers",
+        f"📊 RSS სკანირდა: <code>{stats['scanned']}</code> | Keepa-ში გადამოწმდა: <code>{keepa_stats['queries']}</code> ფიზიკური ლიდი",
+        f"🛡️ <b>Keepa-მ დაბლოკა:</b> დაბალი ფასი/მარჟა: <code>{keepa_stats['rejected_price']}</code> | Amazon ზის: <code>{keepa_stats['rejected_amz_seller']}</code> | ნელი (&lt;25 გაყ./თვე): <code>{keepa_stats['rejected_slow']}</code> | IP/კონკურენცია: <code>{keepa_stats['rejected_offers']}</code>",
         "──────────────────"
     ]
 
     if not deals:
         lines.append(
-            "📭 ამ საათში ყველა Amazon-ის შიდა აქცია და მაღაზიის კერძო ბრენდი გაიცხრილა — "
-            "სუფთა საცალო არბიტრაჟის ახალი პოზიცია მომდევნო სკანირებაზე (08:00 / 14:30) დაემატება."
+            "✅ <b>სრული სიმკაცრის შედეგი:</b> ამ საათში მაღაზიების აქციებიდან არცერთმა ნივთმა არ დააკმაყოფილა ხუთივე პირობა "
+            "(რეალური მოგება &gt;= $4.00, ROI &gt;= 18%, გაყიდვები &gt;= 25/თვე, 3-26 სელერი, No Amazon, Prep $1.65 + UPS $0.45 + Placement $0.35).\n\n"
+            "⏱️ <i>არცერთი ტყუილი ლინკი აღარ გამოგეგზავნება — ბოტი ავტომატურად დაიჭერს პირველივე ნამდვილ მომგებიან პარტიას 08:00 და 14:30 სკანირებებზე!</i>"
         )
     else:
         for idx, d in enumerate(deals, 1):
             safe_store = html_escape(d["store"])
             safe_title = html_escape(d["title"])
+            safe_amz_title = html_escape(d["amz_title"])
             safe_tier = html_escape(d["fba_tier"])
             safe_link = html_escape(d["link"])
             safe_amz = html_escape(d["amz_url"])
+            safe_asin = html_escape(d["asin"])
             new_badge = "🆕 " if d["is_new"] else ""
-            orig_badge = ""
-            if d["orig"]:
-                off_pct = int(((d["orig"] - d["buy"]) / d["orig"]) * 100)
-                orig_badge = f" (ძველი: ${d['orig']:.2f}, -{off_pct}%)"
 
             lines.append(
                 f"<b>{idx}. {new_badge}[{safe_store}] {safe_title}</b>\n"
-                f"🛒 ყიდვა: <code>${d['buy']:.2f}</code>{html_escape(orig_badge)} | 🎯 {price_col_label}: <code>${d['target_amz']:.2f}+</code>\n"
-                f"💵 მოგება: <code>${d['net']:.2f}</code> (<code>{d['roi']}%</code> ROI) | ⚖️ <i>{safe_tier}</i> | 📦 <code>{d['qty']} ც</code>\n"
-                f"🔗 <a href=\"{safe_link}\">{safe_store}-ის აქცია</a>  |  🔎 <a href=\"{safe_amz}\">Amazon-ზე შემოწმება</a>\n"
+                f"📦 Amz (<code>{safe_asin}</code>): <i>{safe_amz_title}</i>\n"
+                f"🛒 ყიდვა: <code>${d['buy']:.2f}</code> | 🎯 Amz ახლა: <code>${d['now_price']:.2f}</code> (90დღ საშ: <code>${d['avg90_price']:.2f}</code>)\n"
+                f"💵 სუფთა მოგება: <code>${d['net']:.2f}</code> (<code>{d['roi']}%</code> ROI) | 📈 გაყიდვა/30დღ: <code>{d['drops30']}+</code> | 👥 სელერი: <code>{d['offers']}</code>\n"
+                f"⚖️ <i>{safe_tier}</i> | სატესტო პარტია: <code>{d['qty']} ც</code>\n"
+                f"🔗 <a href=\"{safe_link}\">{safe_store}-ის ლინკი</a>  |  🔎 <a href=\"{safe_amz}\">Amazon ASIN</a>\n"
             )
 
-    lines.append("✅ <i>3-წამიანი ტესტი: Amazon-ის ფასი &gt;= საჭირო Amz და Sold by არ არის Amazon.com.</i>")
+    lines.append("🔒 <i>ყიდვამდე 5-წამიანი კონტროლი: შეამოწმე ფოტოს იდენტურობა (1-Pack vs 1-Pack) და Ungated სტატუსი.</i>")
     text = "\n".join(lines)
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
@@ -543,10 +672,10 @@ def send_telegram_report(deals, stats):
 
 
 if __name__ == "__main__":
-    found_deals, scan_stats = fetch_rss_deals()
-    print(f"Scanned {scan_stats['scanned']} -> Passed {len(found_deals)} v4.1 deals")
+    found_deals, scan_stats, k_stats = fetch_rss_deals()
+    print(f"Scanned {scan_stats['scanned']} | Keepa Active={k_stats['active']} Queries={k_stats['queries']} -> Passed {len(found_deals)} deals")
     save_csv_for_desktop_app(found_deals)
     if BOT_TOKEN and CHAT_ID:
-        send_telegram_report(found_deals, scan_stats)
+        send_telegram_report(found_deals, scan_stats, k_stats)
     else:
         print("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID")
