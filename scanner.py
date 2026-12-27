@@ -1,11 +1,42 @@
 import os
+import sys
 import json
 import re
 import time
 import csv
 import datetime
+import types
+import urllib.request as _ur
+import urllib.parse as _up
 import xml.etree.ElementTree as ET
-import requests
+
+
+class _Resp:
+    def __init__(self, code, content):
+        self.status_code = code
+        self.content = content
+        self.text = content.decode("utf-8", "replace")
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def _req(method, url, headers=None, params=None, json_body=None, timeout=20):
+    if params:
+        url += ("&" if "?" in url else "?") + _up.urlencode(params)
+    data = json.dumps(json_body).encode("utf-8") if json_body is not None else None
+    hdrs = dict(headers or {})
+    if json_body is not None:
+        hdrs.setdefault("Content-Type", "application/json")
+    req = _ur.Request(url, data=data, headers=hdrs, method=method)
+    with _ur.urlopen(req, timeout=timeout) as r:
+        return _Resp(r.status, r.read())
+
+
+requests = types.SimpleNamespace(
+    get=lambda url, **kw: _req("GET", url, headers=kw.get("headers"), params=kw.get("params"), timeout=kw.get("timeout", 20)),
+    post=lambda url, **kw: _req("POST", url, headers=kw.get("headers"), params=kw.get("params"), json_body=kw.get("json"), timeout=kw.get("timeout", 20)),
+)
 
 KEEPA_KEY = os.environ.get("KEEPA_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
