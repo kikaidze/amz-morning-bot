@@ -1,0 +1,31 @@
+name: Daily AMZ Morning Scanner
+
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+jobs:
+  scan-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Morning Scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KEEPA_API_KEY: ${{ secrets.KEEPA_API_KEY }}
+        run: python scanner.py
+
+      - name: Upload CSV for Desktop App
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-deals-csv
+          path: daily_deals.csv
