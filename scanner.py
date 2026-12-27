@@ -435,5 +435,274 @@ def main():
     print(msg)
 
 
+# --- Phase 3 Overrides & Strict Filters ---
+HAZMAT_WORDS.extend([
+    "li-ion", "lithium", "redlithium", "red lithium", "battery", "batteries",
+    "inverter", "propane", "butane", "fuel", "aerosol", "spray paint",
+    "flammable", "bleach", "torch",
+])
+
+def _u(host, path=""):
+    return "https" + "://" + host + path
+
+_SC_BASE = _u("sellercentral.amazon" + ".com", "/product-search/keywords/search?q=")
+_AMZ_DP = _u("www.amazon" + ".com", "/dp/")
+_KEEPA_PROD = _u("keepa" + ".com", "/#!product/1-")
+_KEEPA_API = _u("api.keepa" + ".com")
+_AMZ_IMG = _u("images-na.ssl-images-amazon" + ".com", "/images/I/")
+
+_MISMATCH_WORDS = ("collection", "limited edition", "box set", "5 film", "dispenser")
+
+def brand_matches_source(brand, source_title):
+    if not brand:
+        return True
+    src = (source_title or "").lower()
+    ignore = {"inc", "llc", "corp", "co", "ltd", "usa", "the", "and", "of"}
+    words = [w for w in re.findall(r"[a-z0-9]+", brand.lower()) if len(w) >= 2 and w not in ignore]
+    if not words:
+        return True
+    return all(w in src for w in words)
+
+def has_edition_mismatch(amz_title, source_title):
+    amz_l = (amz_title or "").lower()
+    src_l = (source_title or "").lower()
+    for kw in _MISMATCH_WORDS:
+        if kw in amz_l and kw not in src_l:
+            return True
+    return False
+
+_orig_evaluate_deal = evaluate_deal
+def evaluate_deal(title, link, desc, source_name):
+    tl = f"{title} {link}".lower()
+    if "amazon" in tl or "amzn" in tl:
+        return None
+    return _orig_evaluate_deal(title, link, desc, source_name)
+
+def classify_tier(d):
+    if d.get("est_amz_price", 0) < MIN_AMZ_PRICE:
+        d["note"] = "Amazon price below $18 minimum"
+        return "reject"
+    if d.get("net_profit", 0) < MIN_NET_PROFIT or d.get("roi", 0) < MIN_ROI:
+        return "reject"
+    if d.get("amz_in_stock"):
+        d["note"] = "Amazon is in stock on listing"
+        return "watch"
+    if d.get("offers", 0) < 2:
+        d["note"] = "Only 1 seller (PL/exclusive risk)"
+        return "watch"
+    if d.get("offer_trend") == "rising_risk":
+        d["note"] = "Rising seller wave (rising_risk)"
+        return "watch"
+    if d.get("drops30", 0) < 3:
+        d["note"] = "Low 30-day sales velocity"
+        return "watch"
+    d["note"] = "Strong FBA opportunity"
+    return "green"
+
+def fetch_reverse_leads(max_leads=20):
+    if not KEEPA_KEY:
+        return [], 0
+    leads = []
+    seen_asins = set()
+    brand_counts = {}
+    tokens_left = get_keepa_tokens()
+    for brand_q in OA_BRANDS:
+        if len(leads) >= max_leads or tokens_left < 20:
+            break
+        try:
+            q_enc = urllib.parse.quote(brand_q)
+            s_url = f"{_KEEPA_API}/search?key={KEEPA_KEY}&domain=1&type=product&term={q_enc}&stats=90"
+            s_data = json.loads(fetch_url(s_url, timeout=15))
+            tokens_left = int(s_data.get("tokensLeft", tokens_left))
+            for p in (s_data.get("products") or []):
+                if len(leads) >= max_leads:
+                    break
+                k = parse_keepa_product(p)
+                asin = k.get("asin", "")
+                if not asin or asin in seen_asins:
+                    continue
+                if is_hazmat_or_ip(f"{k.get('amz_title', '')} {k.get('brand', '')}"):
+                    continue
+                now_p = k.get("now_price", 0.0)
+                avg90_p = k.get("avg90_price", 0.0)
+                sell = round(min(now_p, avg90_p) if (now_p > 0 and avg90_p > 0) else (now_p or avg90_p), 2)
+                if not (22.0 <= sell <= 115.0):
+                    continue
+                offers = int(k.get("offers", 0))
+                if k.get("amz_in_stock") or not (4 <= offers <= 25):
+                    continue
+                drops30 = int(k.get("drops30", 0))
+                if drops30 < 8:
+                    continue
+                brand_name = k.get("brand") or brand_q
+                b_key = brand_name.strip().lower()
+                if brand_counts.get(b_key, 0) >= 2:
+                    continue
+                pack_qty = max(1, int(k.get("amz_pack", 1)))
+                extra_prep = 0.50 if pack_qty > 1 else 0.0
+                inbound_eff = round(INBOUND_COST + extra_prep, 2)
+                base_fba = k.get("base_fba", 4.85)
+                target_net = round(max(MIN_NET_PROFIT, sell * 0.15), 2)
+                max_buy = round(sell - (sell * 0.15) - base_fba - inbound_eff - target_net, 2)
+                if max_buy < 5.0:
+                    continue
+                max_buy_unit = round(max_buy / pack_qty, 2)
+                score = round(min(100.0, max(0.0, (drops30 * 0.4) + (25 - offers) * 1.5 + (target_net * 2.0))), 1)
+                seen_asins.add(asin)
+                brand_counts[b_key] = brand_counts.get(b_key, 0) + 1
+                leads.append({
+                    "asin": asin,
+                    "title": k.get("amz_title", ""),
+                    "brand": brand_name,
+                    "upc": k.get("upc", ""),
+                    "pack_qty": pack_qty,
+                    "sell": sell,
+                    "amz_price": sell,
+                    "buy_box": sell,
+                    "avg90_price": avg90_p,
+                    "base_fba": base_fba,
+                    "fba_fee": base_fba,
+                    "max_buy": max_buy,
+                    "max_buy_unit": max_buy_unit,
+                    "target_net": target_net,
+                    "drops30": drops30,
+                    "offers": offers,
+                    "offers_avg90": k.get("offers_avg90", offers),
+                    "oos_spike": bool(k.get("oos_spike", False)),
+                    "offer_trend": k.get("offer_trend", "stable"),
+                    "offer_note": k.get("offer_note", ""),
+                    "score": score,
+                    "img": k.get("img", ""),
+                    "amz_url": f"{_AMZ_DP}{asin}",
+                    "keepa_url": f"{_KEEPA_PROD}{asin}",
+                    "seller_central_url": f"{_SC_BASE}{asin}",
+                })
+        except Exception as e:
+            print(f"[Reverse] {brand_q} error: {e}")
+    leads.sort(key=lambda x: x["score"], reverse=True)
+    return leads, tokens_left
+
+def main():
+    start_tokens = get_keepa_tokens()
+    tokens_left = start_tokens
+    candidates, total_scanned = fetch_rss_deals()
+    green_deals = []
+    watch_deals = []
+    blocked_count = 0
+    for d in candidates[:45]:
+        if tokens_left < 15:
+            break
+        orig_title = d["title"]
+        if "amazon" in f"{orig_title} {d['link']}".lower() or "amzn" in f"{orig_title} {d['link']}".lower():
+            blocked_count += 1
+            continue
+        k_res = query_keepa_live(orig_title)
+        tokens_left = k_res.get("tokens_left", tokens_left)
+        if not k_res.get("found"):
+            continue
+        if is_hazmat_or_ip(f"{k_res.get('amz_title', '')} {k_res.get('brand', '')}"):
+            blocked_count += 1
+            continue
+        if not brand_matches_source(k_res.get("brand", ""), orig_title):
+            blocked_count += 1
+            continue
+        if has_edition_mismatch(k_res.get("amz_title", ""), orig_title):
+            blocked_count += 1
+            continue
+        m = calculate_metrics(d["price"], d["pack_qty"], k_res)
+        asin = k_res["asin"]
+        score = round(min(100.0, max(0.0, m["roi"] * 0.5 + k_res.get("drops30", 0) * 0.3 + m["net_profit"] * 1.5)), 1)
+        item = {
+            "asin": asin,
+            "title": k_res.get("amz_title") or orig_title,
+            "amz_title": k_res.get("amz_title") or orig_title,
+            "source_title": orig_title,
+            "brand": k_res.get("brand", ""),
+            "upc": k_res.get("upc", ""),
+            "store": d["source"],
+            "source": d["source"],
+            "buy": m["adj_buy_price"],
+            "buy_price": m["adj_buy_price"],
+            "unit_buy": d["price"],
+            "sell": m["est_amz_price"],
+            "est_amz_price": m["est_amz_price"],
+            "now_price": k_res.get("now_price", m["est_amz_price"]),
+            "avg90_price": k_res.get("avg90_price", m["est_amz_price"]),
+            "base_fba": m["fba_eff"],
+            "fba_fee": m["fba_eff"],
+            "net": m["net_profit"],
+            "net_profit": m["net_profit"],
+            "roi": m["roi"],
+            "pack_qty": m["pack_qty"],
+            "drops30": k_res.get("drops30", 0),
+            "offers": k_res.get("offers", 0),
+            "offers_avg90": k_res.get("offers_avg90", 0),
+            "amz_seller": bool(k_res.get("amz_in_stock", False)),
+            "amz_in_stock": bool(k_res.get("amz_in_stock", False)),
+            "oos_spike": bool(k_res.get("oos_spike", False)),
+            "offer_trend": k_res.get("offer_trend", "stable"),
+            "offer_note": k_res.get("offer_note", ""),
+            "note": "",
+            "score": score,
+            "img": k_res.get("img", ""),
+            "link": d["link"],
+            "amz_url": f"{_AMZ_DP}{asin}",
+            "keepa_url": f"{_KEEPA_PROD}{asin}",
+            "seller_central_url": f"{_SC_BASE}{asin}",
+        }
+        tier = classify_tier(item)
+        if tier == "green":
+            green_deals.append(item)
+        elif tier == "watch":
+            watch_deals.append(item)
+        else:
+            blocked_count += 1
+    reverse_leads, tokens_left = fetch_reverse_leads(max_leads=20)
+    green_deals.sort(key=lambda x: x["score"], reverse=True)
+    watch_deals.sort(key=lambda x: x["score"], reverse=True)
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    shortage_count = sum(1 for x in (green_deals + watch_deals + reverse_leads) if x.get("oos_spike"))
+    stats = {
+        "scanned": total_scanned,
+        "total_scanned": total_scanned,
+        "passed": len(green_deals),
+        "green_count": len(green_deals),
+        "watchlist": len(watch_deals),
+        "watch_count": len(watch_deals),
+        "reverse_count": len(reverse_leads),
+        "shortage_count": shortage_count,
+        "start_tokens": start_tokens,
+        "tokens_left": tokens_left,
+        "blocked": blocked_count,
+    }
+    out = {
+        "updated_at": now_iso,
+        "generated_at": now_iso,
+        "rules": {
+            "prep_cost": PREP_COST,
+            "ups_cost": UPS_COST,
+            "placement_fee": PLACEMENT_FEE,
+            "bundle_extra_prep": 0.50,
+            "inbound_cost": INBOUND_COST,
+            "min_amz_price": MIN_AMZ_PRICE,
+            "min_net": MIN_NET_PROFIT,
+            "min_roi": MIN_ROI,
+        },
+        "keepa": {
+            "enabled": bool(KEEPA_KEY),
+            "tokens_left": tokens_left,
+            "start_tokens": start_tokens,
+        },
+        "stats": stats,
+        "green_deals": green_deals,
+        "watch_deals": watch_deals,
+        "reverse_leads": reverse_leads,
+    }
+    with open("deals.json", "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+    msg = f"AMZ Morning Bot: Green={len(green_deals)}, Watch={len(watch_deals)}, Reverse={len(reverse_leads)}, Tokens={tokens_left}"
+    send_telegram(msg)
+    print(msg)
+
 if __name__ == "__main__":
     main()
