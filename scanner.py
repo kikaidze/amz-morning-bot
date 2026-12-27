@@ -735,7 +735,7 @@ OA_BRANDS = [
 def fetch_reverse_leads(tokens_left):
     if not KEEPA_KEY or (tokens_left is not None and tokens_left <= 300):
         print(f"Skipping reverse leads (tokens_left={tokens_left})")
-        return []
+        return [], tokens_left
     now = datetime.datetime.now(datetime.timezone.utc)
     start = ((now.timetuple().tm_yday * 24 + now.hour) * 7) % len(OA_BRANDS)
     batch = [OA_BRANDS[(start + i) % len(OA_BRANDS)] for i in range(7)]
@@ -751,7 +751,7 @@ def fetch_reverse_leads(tokens_left):
             url = f"{KEEPA_API}/search?key={KEEPA_KEY}&domain=1&type=product&term={urllib.parse.quote(brand)}&stats=90"
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=25) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                import gzip; raw = resp.read(); data = json.loads((gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8"))  # data = json.loads(resp.read().decode("utf-8"))
             for p in (data.get("products") or []):
                 asin = p.get("asin", "")
                 if not asin or asin in seen:
@@ -812,7 +812,7 @@ def fetch_reverse_leads(tokens_left):
         except Exception as e:
             print(f"Reverse search error ({brand}): {e}")
     leads.sort(key=lambda x: x["drops30"], reverse=True)
-    return leads[:20]
+    return leads[:20], tokens_left
 
 _orig_build_feed_sources = build_feed_sources
 def build_feed_sources():
@@ -901,8 +901,9 @@ def main():
         elif d["tier"] == "WATCH":
             watch_deals.append(d)
 
-    reverse_leads, tokens_left = fetch_reverse_leads(tokens_left)
-
+    try:
+        reverse_leads, tokens_left = fetch_reverse_leads(tokens_left)
+    except Exception as e: print(f"Reverse leads error: {e}"); reverse_leads = []
     stats = {
         "total_scanned": len(raw_items),
         "candidates": len(raw_leads),
@@ -948,8 +949,9 @@ def main():
                 lines.append(
                     f"• {r['title'][:60]} | BB: ${r['bb_price']:.2f} | Max Buy: <b>${r['max_buy']:.2f}</b> | Drops30: {r['drops30']}"
                 )
-        send_telegram("\n".join(lines))
-
+        try:
+            send_telegram("\n".join(lines))
+        except Exception as e: print(f"Telegram error: {e}")
     print(f"Scan complete: {stats} | Keepa tokens_left={keepa_info['tokens_left']}")
 
 
