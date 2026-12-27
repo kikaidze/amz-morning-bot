@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMZ Morning Bot — Command Center</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-2: #1a2234;
+      --border: #263248;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 20px;
+    }
+    .container { max-width: 1440px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand .sub { color: var(--muted); font-size: 0.875rem; margin-top: 4px; }
+    .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid transparent;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); border-color: rgba(16,185,129,0.3); }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(245,158,11,0.3); }
+    .badge-red { background: var(--red-bg); color: var(--red); border-color: rgba(239,68,68,0.3); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); border-color: rgba(59,130,246,0.3); }
+    .badge-muted { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+    button, .btn {
+      background: var(--blue); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover, .btn:hover { opacity: 0.9; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; }
+    .kpi-sub { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+    .info-panels {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .panel-title { font-size: 0.88rem; font-weight: 600; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 10px; font-size: 0.8rem;
+    }
+    .chip strong { color: var(--text); }
+    .controls {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px; background: var(--surface); padding: 12px 16px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; outline: none;
+    }
+    input[type="text"] { min-width: 240px; }
+    .deals-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+      gap: 16px;
+    }
+    .deal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .deal-card.is-green { border-left: 4px solid var(--green); }
+    .deal-card.is-watch { border-left: 4px solid var(--yellow); }
+    .deal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .deal-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .deal-score {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px 9px; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+    }
+    .deal-title { font-size: 0.98rem; font-weight: 600; color: var(--text); }
+    .deal-amz-title { font-size: 0.8rem; color: var(--muted); }
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface-2); padding: 10px; border-radius: 8px;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--muted); }
+    .metric-val { font-size: 0.92rem; font-weight: 700; }
+    .val-green { color: var(--green); }
+    .val-yellow { color: var(--yellow); }
+    .val-red { color: var(--red); }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+    .note-box {
+      background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; color: #cbd5e1;
+    }
+    .deal-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 4px;
+    }
+    .empty-state {
+      text-align: center; padding: 48px 20px; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    @media (max-width: 600px) {
+      .deals-grid { grid-template-columns: 1fr; }
+      input[type="text"] { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>AMZ Morning Bot <span class="badge badge-blue">Command Center</span></h1>
+        <div class="sub" id="updatedAt">ბოლო განახლება / Last Updated: იტვირთება...</div>
+      </div>
+      <div class="header-actions">
+        <span id="keepaStatusBadge" class="badge badge-muted">Keepa: —</span>
+        <button id="refreshBtn" onclick="loadDeals()">↻ განახლება / Refresh</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="info-panels">
+      <div class="panel">
+        <div class="panel-title">Keepa &amp; Blocked სტატისტიკა / Rejections</div>
+        <div class="chips" id="blockedStats"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">აქტიური წესები / Active Rules</div>
+        <div class="chips" id="activeRules"></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="tabs">
+        <button class="tab active" data-tab="all" onclick="setTab('all')">ყველა / All (<span id="countAll">0</span>)</button>
+        <button class="tab" data-tab="green" onclick="setTab('green')">Green Deals (<span id="countGreen">0</span>)</button>
+        <button class="tab" data-tab="watch" onclick="setTab('watch')">Watch Deals (<span id="countWatch">0</span>)</button>
+      </div>
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="ძებნა: სათაური, ASIN, მაღაზია..." oninput="renderDeals()" />
+        <select id="sortSelect" onchange="renderDeals()">
+          <option value="score">სორტირება: Score (მაღალი)</option>
+          <option value="net">სორტირება: Net მოგება ($)</option>
+          <option value="roi">სორტირება: ROI (%)</option>
+          <option value="drops30">სორტირება: Drops / 30დღ</option>
+        </select>
+      </div>
+    </section>
+
+    <main id="dealsContainer"></main>
+  </div>
+
+  <script>
+    let appData = null;
+    let currentTab = 'all';
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmtMoney = (v) => (v === null || v === undefined || isNaN(v)) ? '—' : '$' + Number(v).toFixed(2);
+    const fmtNum = (v) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString();
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderDeals();
+    }
+
+    function copyAsin(asin, btn) {
+      if (!asin) return;
+      navigator.clipboard.writeText(asin).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✓ დაკოპირდა';
+        setTimeout(() => btn.textContent = orig, 1400);
+      });
+    }
+
+    async function loadDeals() {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = 'იტვირთება...';
+      try {
+        const res = await fetch('./deals.json?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        appData = await res.json();
+        renderDashboard();
+      } catch (err) {
+        document.getElementById('dealsContainer').innerHTML =
+          `<div class="empty-state">მონაცემების ჩატვირთვა ვერ მოხერხდა (Failed to load deals.json): ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ განახლება / Refresh';
+      }
+    }
+
+    function renderDashboard() {
+      if (!appData) return;
+      const stats = appData.stats || {};
+      const keepa = appData.keepa || {};
+      const rules = appData.rules || {};
+      const green = Array.isArray(appData.green_deals) ? appData.green_deals : [];
+      const watch = Array.isArray(appData.watch_deals) ? appData.watch_deals : [];
+
+      document.getElementById('updatedAt').textContent =
+        `ბოლო განახლება / Last Updated: ${appData.updated_at || '—'}`;
+
+      const kBadge = document.getElementById('keepaStatusBadge');
+      kBadge.className = 'badge ' + (keepa.active ? 'badge-green' : 'badge-red');
+      kBadge.textContent = `Keepa: ${keepa.active ? 'Active' : 'Inactive'}`;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">სკანირებული / Scanned</div>
+          <div class="kpi-value">${fmtNum(stats.scanned)}</div>
+          <div class="kpi-sub">AMZ Blocked: ${fmtNum(stats.amz_blocked)} • Rule Blocked: ${fmtNum(stats.rule_blocked)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Green Deals (Passed)</div>
+          <div class="kpi-value val-green">${fmtNum(stats.passed ?? green.length)}</div>
+          <div class="kpi-sub">მზად არის შესაძენად / Ready</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Watchlist</div>
+          <div class="kpi-value val-yellow">${fmtNum(stats.watchlist ?? watch.length)}</div>
+          <div class="kpi-sub">დაკვირვების სია / Monitor</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Keepa ტოკენები / Tokens</div>
+          <div class="kpi-value">${fmtNum(keepa.tokens_left)}</div>
+          <div class="kpi-sub">Start: ${fmtNum(keepa.start_tokens)} • Queries: ${fmtNum(keepa.queries)}</div>
+        </div>
+      `;
+
+      document.getElementById('blockedStats').innerHTML = `
+        <span class="chip">AMZ Blocked: <strong>${fmtNum(stats.amz_blocked)}</strong></span>
+        <span class="chip">Rule Blocked: <strong>${fmtNum(stats.rule_blocked)}</strong></span>
+        <span class="chip">Rejected Price: <strong>${fmtNum(keepa.rejected_price)}</strong></span>
+        <span class="chip">Rejected AMZ Seller: <strong>${fmtNum(keepa.rejected_amz_seller)}</strong></span>
+        <span class="chip">Rejected Slow: <strong>${fmtNum(keepa.rejected_slow)}</strong></span>
+        <span class="chip">Rejected Offers: <strong>${fmtNum(keepa.rejected_offers)}</strong></span>
+      `;
+
+      document.getElementById('activeRules').innerHTML = `
+        <span class="chip">Prep: <strong>${fmtMoney(rules.prep_cost)}</strong></span>
+        <span class="chip">UPS: <strong>${fmtMoney(rules.ups_cost)}</strong></span>
+        <span class="chip">Placement: <strong>${fmtMoney(rules.placement_fee)}</strong></span>
+        <span class="chip">Min AMZ: <strong>${fmtMoney(rules.min_amz)}</strong></span>
+        <span class="chip">Min Net: <strong>${fmtMoney(rules.min_net)}</strong></span>
+        <span class="chip">Min ROI: <strong>${fmtNum(rules.min_roi)}%</strong></span>
+      `;
+
+      document.getElementById('countAll').textContent = green.length + watch.length;
+      document.getElementById('countGreen').textContent = green.length;
+      document.getElementById('countWatch').textContent = watch.length;
+
+      renderDeals();
+    }
+
+    function renderDeals() {
+      if (!appData) return;
+      const green = (appData.green_deals || []).map(d => ({ ...d, _group: 'green' }));
+      const watch = (appData.watch_deals || []).map(d => ({ ...d, _group: 'watch' }));
+      let list = currentTab === 'green' ? green : currentTab === 'watch' ? watch : [...green, ...watch];
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (q) {
+        list = list.filter(d =>
+          (d.title || '').toLowerCase().includes(q) ||
+          (d.amz_title || '').toLowerCase().includes(q) ||
+          (d.asin || '').toLowerCase().includes(q) ||
+          (d.store || '').toLowerCase().includes(q)
+        );
+      }
+
+      const sortBy = document.getElementById('sortSelect').value;
+      list.sort((a, b) => (Number(b[sortBy]) || 0) - (Number(a[sortBy]) || 0));
+
+      const container = document.getElementById('dealsContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">დილები ვერ მოიძებნა / No deals found.</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="deals-grid">${list.map(d => {
+        const isGreen = d._group === 'green' || String(d.status).toLowerCase().includes('green');
+        const roiClass = (Number(d.roi) || 0) >= 30 ? 'val-green' : 'val-yellow';
+        return `
+          <article class="deal-card ${isGreen ? 'is-green' : 'is-watch'}">
+            <div class="deal-top">
+              <div class="deal-badges">
+                <span class="badge ${isGreen ? 'badge-green' : 'badge-yellow'}">${esc(d.status || (isGreen ? 'GREEN' : 'WATCH'))}</span>
+                ${d.is_new ? '<span class="badge badge-blue">NEW</span>' : ''}
+                ${d.store ? `<span class="badge badge-muted">${esc(d.store)}</span>` : ''}
+                ${d.amz_seller ? '<span class="badge badge-red">⚠ AMZ Seller</span>' : ''}
+              </div>
+              <div class="deal-score">Score: ${fmtNum(d.score)}</div>
+            </div>
+
+            <div>
+              <div class="deal-title">${esc(d.title || d.amz_title || 'უსათაურო / Untitled')}</div>
+              ${d.amz_title && d.amz_title !== d.title ? `<div class="deal-amz-title">AMZ: ${esc(d.amz_title)}</div>` : ''}
+            </div>
+
+            <div class="metrics-grid">
+              <div><div class="metric-label">Buy Price</div><div class="metric-val">${fmtMoney(d.buy)}</div></div>
+              <div><div class="metric-label">Now Price</div><div class="metric-val">${fmtMoney(d.now_price)}</div></div>
+              <div><div class="metric-label">Avg 90d</div><div class="metric-val">${fmtMoney(d.avg90_price)}</div></div>
+              <div><div class="metric-label">Net მოგება</div><div class="metric-val val-green">${fmtMoney(d.net)}</div></div>
+              <div><div class="metric-label">ROI %</div><div class="metric-val ${roiClass}">${fmtNum(d.roi)}%</div></div>
+              <div><div class="metric-label">Drops / 30d</div><div class="metric-val">${fmtNum(d.drops30)}</div></div>
+            </div>
+
+            <div class="meta-row">
+              <span>ASIN: <strong>${esc(d.asin || '—')}</strong></span>
+              <span>• Offers: <strong>${fmtNum(d.offers)}</strong></span>
+              <span>• Tier: <strong>${esc(d.fba_tier || '—')}</strong></span>
+              <span>• FBA: <strong>${fmtMoney(d.base_fba)}</strong></span>
+              <span>• Wt: <strong>${fmtNum(d.weight_lb)} lb</strong></span>
+              <span>• Qty: <strong>${fmtNum(d.qty)}</strong></span>
+              ${d.target_amz ? `<span>• Target: <strong>${fmtMoney(d.target_amz)}</strong></span>` : ''}
+            </div>
+
+            ${d.note ? `<div class="note-box">📝 ${esc(d.note)}</div>` : ''}
+
+            <div class="deal-actions">
+              <button class="btn-secondary btn-sm" onclick="copyAsin('${esc(d.asin)}', this)">📋 ASIN: ${esc(d.asin || '—')}</button>
+              ${d.link ? `<a class="btn btn-secondary btn-sm" href="${esc(d.link)}" target="_blank" rel="noopener">წყარო / Source ↗</a>` : ''}
+              ${d.amz_url ? `<a class="btn btn-secondary btn-sm" href="${esc(d.amz_url)}" target="_blank" rel="noopener">Amazon ↗</a>` : ''}
+              ${d.keepa_url ? `<a class="btn btn-secondary btn-sm" href="${esc(d.keepa_url)}" target="_blank" rel="noopener">Keepa ↗</a>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('')}</div>`;
+    }
+
+    loadDeals();
+  </script>
+</body>
+</html>
