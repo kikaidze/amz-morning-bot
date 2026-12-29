@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-29T13:53:03Z",
-  "generated_at": "2026-12-29T13:53:03Z",
+  "updated_at": "2026-12-29T18:31:19Z",
+  "generated_at": "2026-12-29T18:31:19Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,30 +14,65 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1030
+    "tokens_left": 1077
   },
   "stats": {
     "scanned": 60,
-    "candidates": 10,
+    "candidates": 11,
     "rss_checked": 10,
     "keepa_checked": 10,
     "reverse_brands_checked": 7,
     "green_count": 0,
-    "watch_count": 0,
+    "watch_count": 2,
     "reverse_count": 0,
-    "tokens_left": 1030,
+    "tokens_left": 1077,
     "blocked": {
-      "excluded": 1,
-      "no_price": 1,
-      "bad_price": 14,
+      "excluded": 3,
+      "no_price": 6,
+      "bad_price": 9,
       "no_keepa_match": 0,
-      "ip": 6,
+      "ip": 3,
       "hazmat": 0,
-      "oversize": 4,
+      "oversize": 5,
       "low_profit": 0
     }
   },
   "green_deals": [],
-  "watch_deals": [],
+  "watch_deals": [
+    {
+      "source": "Slickdeals",
+      "title": "L LOHAS LED Night Light, Night Lights Plug into Wall, 5 Colors, Dimmable",
+      "url": "https://slickdeals.net/f/20584056-2-pk-l-lohas-dimmable-led-plug-in-dusk-to-dawn-night-light-soft-white-6?utm_source=rss&utm_content=fp&utm_medium=RSS2",
+      "asin": "B0GHP8QCQH",
+      "brand": "L LOHAS LED",
+      "buy_price": 6.0,
+      "sell_price": 17.98,
+      "fba_fee": 4.36,
+      "profit": 3.42,
+      "roi": 57.0,
+      "bsr": 188,
+      "drops30": 39,
+      "offers": 11,
+      "amz_seller": false,
+      "image": ""
+    },
+    {
+      "source": "DealNews",
+      "title": "JBL Go 5 - Ultra-Portable IP68 Waterproof & Drop-Proof Speaker (Black)",
+      "url": "https://www.dealnews.com/JBL-Deals-at-Amazon-Up-to-55-off-free-shipping-w-Prime/22548791.html?iref=rss",
+      "asin": "B0GHYJ7BS9",
+      "brand": "JBL",
+      "buy_price": 20.0,
+      "sell_price": 39.95,
+      "fba_fee": 4.75,
+      "profit": 7.71,
+      "roi": 38.6,
+      "bsr": 47,
+      "drops30": 23,
+      "offers": 14,
+      "amz_seller": true,
+      "image": ""
+    }
+  ],
   "reverse_leads": []
 }
