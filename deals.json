@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-29T23:29:01Z",
-  "generated_at": "2026-12-29T23:29:01Z",
+  "updated_at": "2026-12-30T13:51:46Z",
+  "generated_at": "2026-12-30T13:51:46Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,30 +14,136 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1049
+    "tokens_left": 1048
   },
   "stats": {
     "scanned": 60,
-    "candidates": 9,
-    "rss_checked": 9,
-    "keepa_checked": 9,
+    "candidates": 12,
+    "rss_checked": 10,
+    "keepa_checked": 10,
     "reverse_brands_checked": 7,
     "green_count": 0,
-    "watch_count": 0,
-    "reverse_count": 0,
-    "tokens_left": 1049,
+    "watch_count": 2,
+    "reverse_count": 5,
+    "tokens_left": 1048,
     "blocked": {
-      "excluded": 2,
-      "no_price": 4,
-      "bad_price": 17,
+      "excluded": 5,
+      "no_price": 5,
+      "bad_price": 11,
       "no_keepa_match": 0,
-      "ip": 4,
-      "hazmat": 1,
-      "oversize": 4,
+      "ip": 3,
+      "hazmat": 0,
+      "oversize": 5,
       "low_profit": 0
     }
   },
   "green_deals": [],
-  "watch_deals": [],
-  "reverse_leads": []
+  "watch_deals": [
+    {
+      "source": "Slickdeals",
+      "title": "Bosch HC4CK007 7 Pc. SDS-Plus Bulldog Tough Rotary Hammer Bit Set",
+      "url": "https://slickdeals.net/f/20607531-6-52-5-pc-bosch-assorted-sds-plus-bulldog-tough-rotary-hammer-bit-set-at-amazon?utm_source=rss&utm_content=fp&utm_medium=RSS2",
+      "asin": "B0CVMTQ2C9",
+      "brand": "Bosch",
+      "buy_price": 6.5,
+      "sell_price": 36.98,
+      "fba_fee": 5.93,
+      "profit": 17.5,
+      "roi": 269.2,
+      "bsr": 5093,
+      "drops30": 40,
+      "offers": 2,
+      "amz_seller": true,
+      "image": ""
+    },
+    {
+      "source": "DealNews",
+      "title": "Carhartt Men's Force T-Shirt, Black, Large | Relaxed Fit, Midweight, Short-Sleeve, Pocket",
+      "url": "https://www.dealnews.com/Carhartt-Mens-Force-Pocket-Short-Sleeve-T-Shirt-for-12-free-shipping-w-49/22551009.html?iref=rss",
+      "asin": "B0CN844N42",
+      "brand": "Carhartt",
+      "buy_price": 12.0,
+      "sell_price": 27.99,
+      "fba_fee": 6.46,
+      "profit": 3.83,
+      "roi": 31.9,
+      "bsr": 484,
+      "drops30": 40,
+      "offers": 6,
+      "amz_seller": true,
+      "image": ""
+    }
+  ],
+  "reverse_leads": [
+    {
+      "asin": "B07C3CRB4S",
+      "title": "Gillette Sensor2 Plus Disposable Razor (52 Pack)",
+      "brand": "Gillette",
+      "sell_price": 45.0,
+      "fba_fee": 6.1,
+      "max_buy_unit": 25.25,
+      "weight_kg": 0.5,
+      "bsr": 6305,
+      "drops30": 68,
+      "offers": 7,
+      "pack_qty": 52,
+      "image": ""
+    },
+    {
+      "asin": "B00LVUSVU4",
+      "title": "Oral B Cross Action Electric Toothbrush Replacement Brush Heads Refill, 4Count",
+      "brand": "Oral-B",
+      "sell_price": 20.21,
+      "fba_fee": 3.63,
+      "max_buy_unit": 9.05,
+      "weight_kg": 0.1,
+      "bsr": 807,
+      "drops30": 49,
+      "offers": 6,
+      "pack_qty": 1,
+      "image": ""
+    },
+    {
+      "asin": "B077B5GCF8",
+      "title": "Oral-B CrossAction Toothbrush Heads Pack of 8 Replacement Refills for Electric Rechargeable Toothbrush, Mailbo",
+      "brand": "Oral-B",
+      "sell_price": 31.7,
+      "fba_fee": 4.11,
+      "max_buy_unit": 17.53,
+      "weight_kg": 0.1,
+      "bsr": 807,
+      "drops30": 43,
+      "offers": 6,
+      "pack_qty": 1,
+      "image": ""
+    },
+    {
+      "asin": "B00A35SIHE",
+      "title": "Nivea Creme Hydrating and Nourishing Body Cream, 1 oz Tin, 36-Count",
+      "brand": "NIVEA",
+      "sell_price": 35.75,
+      "fba_fee": 7.63,
+      "max_buy_unit": 16.97,
+      "weight_kg": 1.38,
+      "bsr": 346,
+      "drops30": 30,
+      "offers": 19,
+      "pack_qty": 36,
+      "image": ""
+    },
+    {
+      "asin": "B01INDUUN2",
+      "title": "3DWhitestrips Age Renew At-Home Teeth Whitening Kit, 21 Treatments, 25 Levels Whiter, Removes 30 Years of Stai",
+      "brand": "Crest",
+      "sell_price": 54.96,
+      "fba_fee": 4.63,
+      "max_buy_unit": 33.99,
+      "weight_kg": 0.1,
+      "bsr": 29569,
+      "drops30": 17,
+      "offers": 9,
+      "pack_qty": 1,
+      "image": ""
+    }
+  ]
 }
