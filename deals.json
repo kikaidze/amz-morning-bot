@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-30T18:27:22Z",
-  "generated_at": "2026-12-30T18:27:22Z",
+  "updated_at": "2026-12-30T23:29:57Z",
+  "generated_at": "2026-12-30T23:29:57Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,48 +14,30 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1050
+    "tokens_left": 1060
   },
   "stats": {
     "scanned": 60,
-    "candidates": 12,
-    "rss_checked": 10,
-    "keepa_checked": 10,
+    "candidates": 7,
+    "rss_checked": 7,
+    "keepa_checked": 7,
     "reverse_brands_checked": 7,
-    "green_count": 1,
+    "green_count": 0,
     "watch_count": 0,
-    "reverse_count": 5,
-    "tokens_left": 1050,
+    "reverse_count": 3,
+    "tokens_left": 1060,
     "blocked": {
-      "excluded": 0,
-      "no_price": 3,
+      "excluded": 7,
+      "no_price": 2,
       "bad_price": 12,
       "no_keepa_match": 0,
-      "ip": 5,
-      "hazmat": 1,
-      "oversize": 3,
+      "ip": 2,
+      "hazmat": 0,
+      "oversize": 5,
       "low_profit": 0
     }
   },
-  "green_deals": [
-    {
-      "source": "Slickdeals",
-      "title": "MLW48-22-9515 Combination Wrench Set, Metric",
-      "url": "https://slickdeals.net/f/20607168-milwaukee-metric-combination-wrench-11pc-set?utm_source=rss&utm_content=fp&utm_medium=RSS2",
-      "asin": "B074SHS8GQ",
-      "brand": "Milwaukee",
-      "buy_price": 40.0,
-      "sell_price": 139.99,
-      "fba_fee": 12.76,
-      "profit": 64.73,
-      "roi": 161.8,
-      "bsr": 201199,
-      "drops30": 18,
-      "offers": 17,
-      "amz_seller": false,
-      "image": ""
-    }
-  ],
+  "green_deals": [],
   "watch_deals": [],
   "reverse_leads": [
     {
@@ -73,34 +55,6 @@
       "image": ""
     },
     {
-      "asin": "B00LVUSVU4",
-      "title": "Oral B Cross Action Electric Toothbrush Replacement Brush Heads Refill, 4Count",
-      "brand": "Oral-B",
-      "sell_price": 20.11,
-      "fba_fee": 3.63,
-      "max_buy_unit": 8.96,
-      "weight_kg": 0.1,
-      "bsr": 806,
-      "drops30": 50,
-      "offers": 7,
-      "pack_qty": 1,
-      "image": ""
-    },
-    {
-      "asin": "B077B5GCF8",
-      "title": "Oral-B CrossAction Toothbrush Heads Pack of 8 Replacement Refills for Electric Rechargeable Toothbrush, Mailbo",
-      "brand": "Oral-B",
-      "sell_price": 31.7,
-      "fba_fee": 4.11,
-      "max_buy_unit": 17.53,
-      "weight_kg": 0.1,
-      "bsr": 806,
-      "drops30": 44,
-      "offers": 5,
-      "pack_qty": 1,
-      "image": ""
-    },
-    {
       "asin": "B00A35SIHE",
       "title": "Nivea Creme Hydrating and Nourishing Body Cream, 1 oz Tin, 36-Count",
       "brand": "NIVEA",
@@ -109,7 +63,7 @@
       "max_buy_unit": 17.49,
       "weight_kg": 1.38,
       "bsr": 346,
-      "drops30": 30,
+      "drops30": 29,
       "offers": 19,
       "pack_qty": 36,
       "image": ""
@@ -122,9 +76,9 @@
       "fba_fee": 4.63,
       "max_buy_unit": 33.99,
       "weight_kg": 0.1,
-      "bsr": 29922,
+      "bsr": 29925,
       "drops30": 17,
-      "offers": 9,
+      "offers": 8,
       "pack_qty": 1,
       "image": ""
     }
