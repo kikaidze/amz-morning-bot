@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-31T18:28:48Z",
-  "generated_at": "2026-12-31T18:28:48Z",
+  "updated_at": "2026-12-31T23:28:36Z",
+  "generated_at": "2026-12-31T23:28:36Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,101 +14,31 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1030
+    "tokens_left": 1100
   },
   "stats": {
     "scanned": 60,
-    "candidates": 14,
-    "rss_checked": 10,
-    "keepa_checked": 10,
+    "candidates": 3,
+    "rss_checked": 3,
+    "keepa_checked": 3,
     "reverse_brands_checked": 7,
-    "green_count": 1,
-    "watch_count": 3,
-    "reverse_count": 2,
-    "tokens_left": 1030,
+    "green_count": 0,
+    "watch_count": 0,
+    "reverse_count": 3,
+    "tokens_left": 1100,
     "blocked": {
-      "excluded": 2,
-      "no_price": 2,
-      "bad_price": 12,
+      "excluded": 4,
+      "no_price": 3,
+      "bad_price": 14,
       "no_keepa_match": 0,
-      "ip": 3,
+      "ip": 2,
       "hazmat": 0,
-      "oversize": 5,
+      "oversize": 3,
       "low_profit": 0
     }
   },
-  "green_deals": [
-    {
-      "source": "Slickdeals",
-      "title": "dbsono G901 Hybrid Active Noise Cancelling Headphones: 90H Playtime Black",
-      "url": "https://slickdeals.net/f/20598192-prime-15-99-dbsono-g901-hybrid-anc-over-ear-bluetooth-headphones-black-at-amazon?utm_source=rss&utm_content=fp&utm_medium=RSS2",
-      "asin": "B0HGFFLDYL",
-      "brand": "dbsono",
-      "buy_price": 16.0,
-      "sell_price": 69.99,
-      "fba_fee": 5.91,
-      "profit": 36.08,
-      "roi": 225.5,
-      "bsr": 1293,
-      "drops30": 38,
-      "offers": 1,
-      "amz_seller": false,
-      "image": ""
-    }
-  ],
-  "watch_deals": [
-    {
-      "source": "Slickdeals",
-      "title": "LAMTTO 10.1\" Wireless CarPlay & Android Auto Screen for Car",
-      "url": "https://slickdeals.net/f/20608866-10-25-lamtto-portable-wireless-apple-carplay-android-auto-in-cell-touchscreen-display-69-99-free-shipping?utm_source=rss&utm_content=fp&utm_medium=RSS2",
-      "asin": "B0GYNR2DF5",
-      "brand": "LAMTTO",
-      "buy_price": 70.0,
-      "sell_price": 109.99,
-      "fba_fee": 6.99,
-      "profit": 15.0,
-      "roi": 21.4,
-      "bsr": 16702,
-      "drops30": 14,
-      "offers": 5,
-      "amz_seller": false,
-      "image": ""
-    },
-    {
-      "source": "Slickdeals",
-      "title": "Dewalt ToughSeries 25 ft Tape Measure - 2 Pack",
-      "url": "https://slickdeals.net/f/20606652-2-pack-dewalt-25-magnetic-tape-measure-19-88-free-shipping?utm_source=rss&utm_content=fp&utm_medium=RSS2",
-      "asin": "B0CCQS4MC6",
-      "brand": "DEWALT",
-      "buy_price": 19.9,
-      "sell_price": 41.78,
-      "fba_fee": 7.33,
-      "profit": 6.78,
-      "roi": 34.1,
-      "bsr": 231648,
-      "drops30": 15,
-      "offers": 3,
-      "amz_seller": true,
-      "image": ""
-    },
-    {
-      "source": "DealNews",
-      "title": "Columbia Youth Girls Switchback II Rain Jacket, Pink Ice, Medium",
-      "url": "https://www.dealnews.com/Columbia-Girls-Switchback-II-Rain-Jacket-for-from-13-free-shipping-w-Prime/22554166.html?iref=rss",
-      "asin": "B0CLQQMWXP",
-      "brand": "Columbia",
-      "buy_price": 13.0,
-      "sell_price": 31.3,
-      "fba_fee": 3.9,
-      "profit": 8.2,
-      "roi": 63.1,
-      "bsr": 7268,
-      "drops30": 52,
-      "offers": 6,
-      "amz_seller": true,
-      "image": ""
-    }
-  ],
+  "green_deals": [],
+  "watch_deals": [],
   "reverse_leads": [
     {
       "asin": "B001FB5TOA",
@@ -118,10 +48,24 @@
       "fba_fee": 5.93,
       "max_buy_unit": 9.53,
       "weight_kg": 0.66,
-      "bsr": 5454,
-      "drops30": 53,
+      "bsr": 5443,
+      "drops30": 54,
       "offers": 16,
       "pack_qty": 6,
+      "image": ""
+    },
+    {
+      "asin": "B0F4DXFJB4",
+      "title": "Cascade Dishwasher Pods, Platinum Action Pacs, Dish Detergent Soap, Fresh Scent, 71 Count",
+      "brand": "Cascade",
+      "sell_price": 30.31,
+      "fba_fee": 7.63,
+      "max_buy_unit": 13.0,
+      "weight_kg": 1.41,
+      "bsr": 153,
+      "drops30": 35,
+      "offers": 5,
+      "pack_qty": 1,
       "image": ""
     },
     {
@@ -132,9 +76,9 @@
       "fba_fee": 8.02,
       "max_buy_unit": 12.37,
       "weight_kg": 1.67,
-      "bsr": 24714,
-      "drops30": 19,
-      "offers": 16,
+      "bsr": 27978,
+      "drops30": 18,
+      "offers": 17,
       "pack_qty": 81,
       "image": ""
     }
