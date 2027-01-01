@@ -1,6 +1,6 @@
 {
-  "updated_at": "2027-01-01T18:23:00Z",
-  "generated_at": "2027-01-01T18:23:00Z",
+  "updated_at": "2027-01-01T23:27:49Z",
+  "generated_at": "2027-01-01T23:27:49Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,49 +14,31 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1050
+    "tokens_left": 1049
   },
   "stats": {
     "scanned": 60,
-    "candidates": 10,
-    "rss_checked": 10,
-    "keepa_checked": 9,
+    "candidates": 9,
+    "rss_checked": 9,
+    "keepa_checked": 8,
     "reverse_brands_checked": 7,
     "green_count": 0,
-    "watch_count": 1,
-    "reverse_count": 4,
-    "tokens_left": 1050,
+    "watch_count": 0,
+    "reverse_count": 3,
+    "tokens_left": 1049,
     "blocked": {
-      "excluded": 1,
-      "no_price": 1,
-      "bad_price": 22,
+      "excluded": 0,
+      "no_price": 2,
+      "bad_price": 17,
       "no_keepa_match": 1,
-      "ip": 3,
+      "ip": 2,
       "hazmat": 0,
-      "oversize": 5,
+      "oversize": 6,
       "low_profit": 0
     }
   },
   "green_deals": [],
-  "watch_deals": [
-    {
-      "source": "Slickdeals",
-      "title": "ULG Professional Hair Cutting Scissors 6.7\" Japanese 440C Barber Shears",
-      "url": "https://slickdeals.net/f/20613729-6-5-ulg-professional-hair-cutting-scissors-blue-6-74-w-s-s-free-shipping-w-prime-or-on-35?utm_source=rss&utm_content=fp&utm_medium=RSS2",
-      "asin": "B0FHB7Q831",
-      "brand": "ULG",
-      "buy_price": 6.75,
-      "sell_price": 23.99,
-      "fba_fee": 4.36,
-      "profit": 7.78,
-      "roi": 115.3,
-      "bsr": 24347,
-      "drops30": 9,
-      "offers": 1,
-      "amz_seller": false,
-      "image": ""
-    }
-  ],
+  "watch_deals": [],
   "reverse_leads": [
     {
       "asin": "B0C1H3KJ2C",
@@ -66,7 +48,7 @@
       "fba_fee": 4.11,
       "max_buy_unit": 15.48,
       "weight_kg": 0.1,
-      "bsr": 3586,
+      "bsr": 3589,
       "drops30": 55,
       "offers": 10,
       "pack_qty": 1,
@@ -80,23 +62,9 @@
       "fba_fee": 4.11,
       "max_buy_unit": 17.53,
       "weight_kg": 0.1,
-      "bsr": 756,
+      "bsr": 757,
       "drops30": 44,
       "offers": 5,
-      "pack_qty": 1,
-      "image": ""
-    },
-    {
-      "asin": "B09VCZGL7K",
-      "title": "Maybelline New York Instant Age Rewind Instant Perfector 4-In-1 Glow",
-      "brand": "MAYBELLINE",
-      "sell_price": 21.29,
-      "fba_fee": 4.11,
-      "max_buy_unit": 9.49,
-      "weight_kg": 0.1,
-      "bsr": 14195,
-      "drops30": 29,
-      "offers": 4,
       "pack_qty": 1,
       "image": ""
     },
@@ -108,7 +76,7 @@
       "fba_fee": 4.63,
       "max_buy_unit": 48.61,
       "weight_kg": 0.1,
-      "bsr": 36859,
+      "bsr": 36857,
       "drops30": 17,
       "offers": 8,
       "pack_qty": 1,
