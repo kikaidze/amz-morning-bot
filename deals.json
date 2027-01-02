@@ -1,6 +1,6 @@
 {
-  "updated_at": "2027-01-02T13:39:16Z",
-  "generated_at": "2027-01-02T13:39:16Z",
+  "updated_at": "2027-01-02T18:20:37Z",
+  "generated_at": "2027-01-02T18:20:37Z",
   "rules": {
     "min_roi": 25,
     "min_profit": 4.0,
@@ -14,49 +14,31 @@
   "keepa": {
     "domain": 1,
     "stats_days": 90,
-    "tokens_left": 1070
+    "tokens_left": 1080
   },
   "stats": {
     "scanned": 60,
-    "candidates": 8,
-    "rss_checked": 8,
-    "keepa_checked": 6,
+    "candidates": 5,
+    "rss_checked": 5,
+    "keepa_checked": 3,
     "reverse_brands_checked": 7,
     "green_count": 0,
-    "watch_count": 1,
+    "watch_count": 0,
     "reverse_count": 4,
-    "tokens_left": 1070,
+    "tokens_left": 1080,
     "blocked": {
-      "excluded": 3,
-      "no_price": 3,
-      "bad_price": 18,
+      "excluded": 1,
+      "no_price": 4,
+      "bad_price": 21,
       "no_keepa_match": 2,
-      "ip": 4,
-      "hazmat": 1,
-      "oversize": 0,
+      "ip": 1,
+      "hazmat": 0,
+      "oversize": 2,
       "low_profit": 0
     }
   },
   "green_deals": [],
-  "watch_deals": [
-    {
-      "source": "DealNews",
-      "title": "Philips Hue Essential Smart LED A19 Bulb, 4-Pack",
-      "url": "https://www.dealnews.com/Philips-Hue-Smart-Lighting-Sale-at-Woot-Up-to-62-off-extra-10-off-free-shipping-w-Prime/22559440.html?iref=rss",
-      "asin": "B0FMGP1P6W",
-      "brand": "Philips Hue",
-      "buy_price": 29.0,
-      "sell_price": 59.75,
-      "fba_fee": 5.8,
-      "profit": 14.49,
-      "roi": 50.0,
-      "bsr": 224,
-      "drops30": 44,
-      "offers": 6,
-      "amz_seller": true,
-      "image": ""
-    }
-  ],
+  "watch_deals": [],
   "reverse_leads": [
     {
       "asin": "B001FB5TOA",
@@ -66,9 +48,9 @@
       "fba_fee": 5.93,
       "max_buy_unit": 9.53,
       "weight_kg": 0.66,
-      "bsr": 5475,
-      "drops30": 54,
-      "offers": 15,
+      "bsr": 5473,
+      "drops30": 55,
+      "offers": 16,
       "pack_qty": 6,
       "image": ""
     },
@@ -90,11 +72,11 @@
       "asin": "B00A35SIHE",
       "title": "Nivea Creme Hydrating and Nourishing Body Cream, 1 oz Tin, 36-Count",
       "brand": "NIVEA",
-      "sell_price": 35.75,
+      "sell_price": 36.31,
       "fba_fee": 7.63,
-      "max_buy_unit": 16.97,
+      "max_buy_unit": 17.38,
       "weight_kg": 1.38,
-      "bsr": 305,
+      "bsr": 306,
       "drops30": 25,
       "offers": 18,
       "pack_qty": 36,
@@ -108,7 +90,7 @@
       "fba_fee": 8.02,
       "max_buy_unit": 12.37,
       "weight_kg": 1.67,
-      "bsr": 26646,
+      "bsr": 26645,
       "drops30": 17,
       "offers": 17,
       "pack_qty": 81,
